@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sri Lanka Trip Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Smooth mobile scrolling and safe-area padding */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: 84px;
+      background-color: #f8fafc;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- OPTIONAL PIN GATE -->
+  <div id="pinScreen" class="fixed inset-0 z-50 bg-emerald-950 text-white flex flex-col items-center justify-center p-6 hidden">
+    <div class="w-full max-w-xs text-center space-y-5">
+      <div class="text-4xl">🌴</div>
+      <h1 class="text-2xl font-bold tracking-tight">Sri Lanka Trip Hub</h1>
+      <p class="text-emerald-200 text-sm">Enter family trip PIN to unlock</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+        class="w-full text-center text-2xl tracking-[0.5em] py-3 rounded-xl bg-emerald-900 border border-emerald-700 focus:outline-none focus:border-amber-400" />
+      <p id="pinError" class="text-rose-300 text-xs hidden">Incorrect PIN. Try again.</p>
+      <button onclick="checkPin()"
+        class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition">
+        Unlock Hub
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-emerald-900 text-white px-4 py-3 shadow-md">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold leading-tight flex items-center gap-1.5">
+          <span>🇱🇰</span> Sri Lanka Trip Hub
+        </h1>
+        <p id="syncStatus" class="text-[11px] text-emerald-200">Loading trip data...</p>
+      </div>
+      <button onclick="syncData(true)" id="syncBtn"
+        class="text-xs bg-emerald-800 hover:bg-emerald-700 border border-emerald-700 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1 active:scale-95 transition">
+        <span>↻</span> Sync
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+
+    <!-- ==================== TAB 1: ESSENTIALS ==================== -->
+    <section id="tab-essentials" class="space-y-4">
+      <!-- Secure Vault Banner -->
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-amber-950 text-sm">Passports, Visas & PDF Tickets</h2>
+            <p class="text-xs text-amber-800 mt-1">
+              Stored privately in Google Drive (not on GitHub) for security. Make sure offline access is enabled in your Drive app.
+            </p>
+          </div>
+          <span class="text-2xl">🔐</span>
+        </div>
+        <a id="vaultLink" href="https://drive.google.com" target="_blank" rel="noopener"
+          class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold py-2.5 px-4 rounded-xl transition">
+          Open Private Drive Vault ↗
+        </a>
+      </div>
+
+      <!-- Essentials Dynamic List -->
+      <div id="essentialsList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 2: DAY-BY-DAY ITINERARY ==================== -->
+    <section id="tab-itinerary" class="space-y-3 hidden">
+      <!-- Day Filter Pills -->
+      <div id="dayPills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      <!-- Day Cards -->
+      <div id="itineraryList" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: EXPENSES ==================== -->
+    <section id="tab-expenses" class="space-y-4 hidden">
+      <!-- Summary Card -->
+      <div class="bg-gradient-to-br from-emerald-900 to-teal-800 text-white rounded-2xl p-4 shadow-md">
+        <div class="flex justify-between items-center text-xs text-emerald-200">
+          <span>Total Trip Spend</span>
+          <span id="rateBadge">1 INR ≈ 3.60 LKR</span>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between">
+          <div>
+            <div id="totalInr" class="text-2xl font-bold">₹0</div>
+            <div id="totalLkr" class="text-xs text-emerald-200">LKR 0</div>
+          </div>
+          <div class="text-right text-xs text-emerald-100">
+            <div id="expenseCount">0 entries</div>
+            <div id="pendingSyncBadge" class="text-amber-300 hidden">● Unsynced items</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Expense Form -->
+      <form id="expenseForm" onsubmit="addExpense(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <h3 class="font-bold text-sm text-slate-800">Log New Expense</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Day</label>
+            <select id="expDay" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+              <option value="Day 1">Day 1</option>
+              <option value="Day 2">Day 2</option>
+              <option value="Day 3">Day 3</option>
+              <option value="Day 4">Day 4</option>
+              <option value="Day 5">Day 5</option>
+              <option value="Day 6">Day 6</option>
+              <option value="Day 7">Day 7</option>
+              <option value="Day 8">Day 8</option>
+              <option value="Day 9">Day 9</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Category</label>
+            <select id="expCategory" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+              <option value="Food">🍲 Food</option>
+              <option value="Transport">🚕 Transport</option>
+              <option value="Tickets">🎟️ Tickets</option>
+              <option value="Hotel">🏨 Hotel</option>
+              <option value="Shopping">🛍️ Shopping</option>
+              <option value="Other">🧾 Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-slate-500 mb-1">Description</label>
+          <input id="expDesc" type="text" required placeholder="e.g., Lunch at Ella, Safari Jeep, Train tickets"
+            class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Amount</label>
+            <input id="expAmount" type="number" step="any" min="0" required placeholder="0.00"
+              class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Currency</label>
+            <select id="expCurrency" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+              <option value="LKR">LKR</option>
+              <option value="INR">INR (₹)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" id="saveExpBtn"
+          class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm py-2.5 rounded-xl transition active:scale-[0.99]">
+          + Add Expense
+        </button>
+      </form>
+
+      <!-- Expense Ledger -->
+      <div class="space-y-2">
+        <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 px-1">Recent Expenses</h3>
+        <div id="expensesList" class="space-y-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
+    <div class="max-w-lg mx-auto grid grid-cols-3">
+      <button onclick="switchTab('essentials')" id="nav-essentials"
+        class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-semibold">
+        <span class="text-lg">🛂</span>
+        <span class="text-[11px]">Essentials</span>
+      </button>
+      <button onclick="switchTab('itinerary')" id="nav-itinerary"
+        class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg">🗺️</span>
+        <span class="text-[11px]">Day-by-Day</span>
+      </button>
+      <button onclick="switchTab('expenses')" id="nav-expenses"
+        class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-lg">💳</span>
+        <span class="text-[11px]">Expenses</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION — Customize these values before deploying to GitHub Pages
+    // =========================================================================
+    const CONFIG = {
+      // Paste your deployed Google Apps Script Web App URL here when ready:
+      APPS_SCRIPT_URL: "", 
+      // Private Google Drive folder URL for Passports, Visas & PDF Tickets:
+      PRIVATE_DRIVE_VAULT_URL: "https://drive.google.com",
+      // Optional lightweight PIN gate (set ENABLE_PIN to false to disable):
+      ENABLE_PIN: true,
+      TRIP_PIN: "1234",
+      // Fallback LKR per 1 INR exchange rate (overridden if sheet returns rate):
+      DEFAULT_LKR_PER_INR: 3.60
+    };
+
+    // =========================================================================
+    // SAMPLE DATA (Used automatically until Apps Script URL is connected)
+    // =========================================================================
+    const SAMPLE_DATA = {
+      exchangeRate: 3.60,
+      essentials: [
+        { category: "Flights", title: "HYD ⇄ CMB Return Flights", detail: "PNR: ABC123 • Check-in 3 hrs prior • Terminal 1", badge: "Confirmed" },
+        { category: "Visa / ETA", title: "Sri Lanka Electronic Travel Authorization", detail: "Keep printed copy + passport valid 6+ months", badge: "Ready" },
+        { category: "Connectivity", title: "Dialog Tourist SIM / eSIM", detail: "Pick up at Bandaranaike Airport arrivals lobby", badge: "Tip" },
+        { category: "Emergency", title: "Indian High Commission, Colombo", detail: "36-38 Galle Road, Colombo 03 • +94 11 232 7587", badge: "SOS" }
+      ],
+      itinerary: [
+        {
+          day: "Day 1",
+          date: "Dec 11",
+          title: "Arrival in Negombo",
+          highlights: "Airport pickup, beach sunset walk, relaxed evening recovery",
+          food: " Lords Restaurant / Seafood by Negombo Beach",
+          hotel: "Jetwing Blue / Beach Resort • Check-in: 2:00 PM (Ref #NEG-881)",
+          mapsUrl: "https://maps.google.com/?q=Negombo+Beach+Sri+Lanka",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 2",
+          date: "Dec 12",
+          title: "Peradeniya & Kandy",
+          highlights: "Royal Botanical Gardens, Kandy Lake stroll, Cultural Dance Show",
+          food: "Balaji Dosai / Cafe Secret Alley (Kandy)",
+          hotel: "Earl's Regent / Kandy Hills • Check-in: 2:00 PM (Ref #KDY-402)",
+          mapsUrl: "https://maps.google.com/?q=Royal+Botanical+Gardens+Peradeniya",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 3",
+          date: "Dec 13",
+          title: "Nuwara Eliya Tea Country",
+          highlights: "Ramboda Falls, Damro Tea Factory tour, Gregory Lake",
+          food: "Grand Indian / Themparadu",
+          hotel: "Araliya Green Hills • Check-in: 2:00 PM (Ref #NE-519)",
+          mapsUrl: "https://maps.google.com/?q=Gregory+Lake+Nuwara+Eliya",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 4",
+          date: "Dec 14",
+          title: "Scenic Train to Ella",
+          highlights: "Nanu Oya to Ella train ride, Nine Arch Bridge, Little Adam's Peak",
+          food: "Cafe Chill / Matey Hut (Ella)",
+          hotel: "Ella Flower Garden Resort • Check-in: 2:00 PM (Ref #ELL-210)",
+          mapsUrl: "https://maps.google.com/?q=Nine+Arch+Bridge+Ella",
+          photosUrl: "https://photos.google.com"
+        }
+      ],
+      expenses: [
+        { id: 1, day: "Day 1", category: "Transport", desc: "Airport to Negombo Cab", amount: 4500, currency: "LKR", synced: true },
+        { id: 2, day: "Day 1", category: "Food", desc: "Welcome Dinner", amount: 8200, currency: "LKR", synced: true }
+      ]
+    };
+
+    // =========================================================================
+    // STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = "sl_trip_hub_v1";
+    let appState = {
+      exchangeRate: CONFIG.DEFAULT_LKR_PER_INR,
+      essentials: [],
+      itinerary: [],
+      expenses: [],
+      lastSynced: null
+    };
+    let selectedDayFilter = "ALL";
+
+    // =========================================================================
+    // INITIALIZATION & PIN GATE
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("vaultLink").href = CONFIG.PRIVATE_DRIVE_VAULT_URL;
+
+      if (CONFIG.ENABLE_PIN && sessionStorage.getItem("sl_unlocked") !== "true") {
+        document.getElementById("pinScreen").classList.remove("hidden");
+      }
+
+      loadFromCache();
+      renderAll();
+      syncData(false);
+    });
+
+    function checkPin() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === CONFIG.TRIP_PIN) {
+        sessionStorage.setItem("sl_unlocked", "true");
+        document.getElementById("pinScreen").classList.add("hidden");
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    }
+
+    function loadFromCache() {
+      const cached = localStorage.getItem(STORAGE_KEY);
+      if (cached) {
+        try {
+          appState = JSON.parse(cached);
+          updateSyncLabel(appState.lastSynced ? `Offline cache: ${appState.lastSynced}` : "Loaded from offline cache");
+          return;
+        } catch (e) {
+          console.warn("Cache parse error", e);
+        }
+      }
+      // Seed with sample data on first run
+      appState = { ...SAMPLE_DATA, lastSynced: "Sample Mode (Offline Ready)" };
+      saveToCache();
+      updateSyncLabel("Sample Mode • Connect Apps Script URL to live-sync");
+    }
+
+    function saveToCache() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function updateSyncLabel(text) {
+      document.getElementById("syncStatus").textContent = text;
+    }
+
+    // =========================================================================
+    // SYNC WITH GOOGLE APPS SCRIPT (OPTIONAL LIVE BACKEND)
+    // =========================================================================
+    async function syncData(manual) {
+      if (!CONFIG.APPS_SCRIPT_URL) {
+        if (manual) {
+          alert("Demo Mode active: Add your Google Apps Script Web App URL inside CONFIG.APPS_SCRIPT_URL in index.html to sync with Google Sheets.");
+        }
+        return;
+      }
+
+      const btn = document.getElementById("syncBtn");
+      btn.textContent = "Syncing...";
+      try {
+        // First push any unsynced offline expenses
+        const unsynced = appState.expenses.filter(e => !e.synced);
+        for (const item of unsynced) {
+          await fetch(CONFIG.APPS_SCRIPT_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "addExpense", expense: item })
+          });
+          item.synced = true;
+        }
+
+        // Fetch fresh data
+        const res = await fetch(CONFIG.APPS_SCRIPT_URL);
+        const data = await res.json();
+        if (data.essentials) appState.essentials = data.essentials;
+        if (data.itinerary) appState.itinerary = data.itinerary;
+        if (data.expenses) appState.expenses = data.expenses.map(e => ({ ...e, synced: true }));
+        if (data.exchangeRate) appState.exchangeRate = Number(data.exchangeRate) || CONFIG.DEFAULT_LKR_PER_INR;
+
+        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        appState.lastSynced = now;
+        saveToCache();
+        renderAll();
+        updateSyncLabel(`Synced at ${now} • Saved offline`);
+      } catch (err) {
+        updateSyncLabel("Offline mode • Showing cached data");
+      } finally {
+        btn.innerHTML = "<span>↻</span> Sync";
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION TABS
+    // =========================================================================
+    function switchTab(tabName) {
+      ["essentials", "itinerary", "expenses"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          nav.classList.remove("text-slate-400", "font-medium");
+          nav.classList.add("text-emerald-700", "font-semibold");
+        } else {
+          nav.classList.add("text-slate-400", "font-medium");
+          nav.classList.remove("text-emerald-700", "font-semibold");
+        }
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================================
+    // RENDER FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      renderEssentials();
+      renderDayPills();
+      renderItinerary();
+      renderExpenses();
+    }
+
+    function renderEssentials() {
+      const container = document.getElementById("essentialsList");
+      container.innerHTML = appState.essentials.map(item => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">${escapeHtml(item.category)}</span>
+            ${item.badge ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(item.badge)}</span>` : ""}
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm mt-1">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.detail)}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderDayPills() {
+      const pills = document.getElementById("dayPills");
+      const days = ["ALL", ...appState.itinerary.map(d => d.day)];
+      pills.innerHTML = days.map(day => {
+        const active = selectedDayFilter === day;
+        return `
+          <button onclick="filterDay('${day}')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+              active
+                ? "bg-emerald-800 text-white shadow-sm"
+                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+            }">
+            ${day === "ALL" ? "All Days" : day}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function filterDay(day) {
+      selectedDayFilter = day;
+      renderDayPills();
+      renderItinerary();
+    }
+
+    function renderItinerary() {
+      const container = document.getElementById("itineraryList");
+      const filtered = selectedDayFilter === "ALL"
+        ? appState.itinerary
+        : appState.itinerary.filter(d => d.day === selectedDayFilter);
+
+      container.innerHTML = filtered.map(item => `
+        <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-lg">${escapeHtml(item.day)}</span>
+                <span class="text-xs font-medium text-slate-500">${escapeHtml(item.date)}</span>
+              </div>
+              <h3 class="font-bold text-base text-slate-900 mt-1.5">${escapeHtml(item.title)}</h3>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.highlights)}</p>
+
+          <div class="space-y-2 pt-1 border-t border-slate-100 text-xs">
+            <div class="flex gap-2">
+              <span>🍽️</span>
+              <div><span class="font-semibold text-slate-700">Food Ideas:</span> <span class="text-slate-600">${escapeHtml(item.food)}</span></div>
+            </div>
+            <div class="flex gap-2">
+              <span>🏨</span>
+              <div><span class="font-semibold text-slate-700">Stay & Slip:</span> <span class="text-slate-600">${escapeHtml(item.hotel)}</span></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <a href="${item.mapsUrl || '#'}" target="_blank" rel="noopener"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+              <span>📍</span> Open Map
+            </a>
+            <a href="${item.photosUrl || '#'}" target="_blank" rel="noopener"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
+              <span>📸</span> Day Photos
+            </a>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderExpenses() {
+      const rate = appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR;
+      document.getElementById("rateBadge").textContent = `1 INR ≈ ${rate.toFixed(2)} LKR`;
+
+      let totalInr = 0;
+      let totalLkr = 0;
+      let hasUnsynced = false;
+
+      appState.expenses.forEach(exp => {
+        const amt = Number(exp.amount) || 0;
+        if (exp.currency === "INR") {
+          totalInr += amt;
+          totalLkr += amt * rate;
+        } else {
+          totalLkr += amt;
+          totalInr += amt / rate;
+        }
+        if (!exp.synced) hasUnsynced = true;
+      });
+
+      document.getElementById("totalInr").textContent = `₹${Math.round(totalInr).toLocaleString("en-IN")}`;
+      document.getElementById("totalLkr").textContent = `LKR ${Math.round(totalLkr).toLocaleString("en-US")}`;
+      document.getElementById("expenseCount").textContent = `${appState.expenses.length} entries`;
+      document.getElementById("pendingSyncBadge").classList.toggle("hidden", !hasUnsynced);
+
+      const list = document.getElementById("expensesList");
+      if (appState.expenses.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No expenses logged yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = [...appState.expenses].reverse().map(exp => {
+        const amt = Number(exp.amount) || 0;
+        const inrEq = exp.currency === "INR" ? amt : amt / rate;
+        return `
+          <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(exp.day)}</span>
+                <span class="text-[11px] font-medium text-emerald-700">${escapeHtml(exp.category)}</span>
+                ${!exp.synced ? `<span class="text-[10px] text-amber-600 font-semibold">• Offline</span>` : ""}
+              </div>
+              <p class="text-sm font-semibold text-slate-800 truncate mt-1">${escapeHtml(exp.desc)}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-sm font-bold text-slate-900">
+                ${exp.currency === "INR" ? "₹" : "LKR "}${amt.toLocaleString()}
+              </div>
+              <div class="text-[11px] text-slate-400">≈ ₹${Math.round(inrEq).toLocaleString("en-IN")}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // ADD EXPENSE HANDLER
+    // =========================================================================
+    async function addExpense(e) {
+      e.preventDefault();
+      const newExp = {
+        id: Date.now(),
+        day: document.getElementById("expDay").value,
+        category: document.getElementById("expCategory").value,
+        desc: document.getElementById("expDesc").value.trim(),
+        amount: parseFloat(document.getElementById("expAmount").value),
+        currency: document.getElementById("expCurrency").value,
+        synced: false
+      };
+
+      appState.expenses.push(newExp);
+      saveToCache();
+      renderExpenses();
+      document.getElementById("expenseForm").reset();
+
+      if (CONFIG.APPS_SCRIPT_URL && navigator.onLine) {
+        syncData(false);
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+  </script>
+</body>
+</html>
