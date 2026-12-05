@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Sri Lanka Trip Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Identity Services for Google Sign-In -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     body {
       -webkit-tap-highlight-color: transparent;
@@ -17,74 +19,120 @@
 </head>
 <body class="text-slate-800 antialiased">
 
-  <!-- OPTIONAL PIN GATE -->
-  <div id="pinScreen" class="fixed inset-0 z-50 bg-emerald-950 text-white flex flex-col items-center justify-center p-6 hidden">
-    <div class="w-full max-w-xs text-center space-y-5">
+  <!-- GOOGLE SIGN-IN / ACCESS GATE -->
+  <div id="authScreen" class="fixed inset-0 z-50 bg-emerald-950 text-white flex flex-col items-center justify-center p-6 hidden">
+    <div class="w-full max-w-sm bg-emerald-900/80 border border-emerald-700 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
       <div class="text-4xl">🌴</div>
-      <h1 class="text-2xl font-bold tracking-tight">Sri Lanka Trip Hub</h1>
-      <p class="text-emerald-200 text-sm">Enter family trip PIN to unlock</p>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
-        class="w-full text-center text-2xl tracking-[0.5em] py-3 rounded-xl bg-emerald-900 border border-emerald-700 focus:outline-none focus:border-amber-400" />
-      <p id="pinError" class="text-rose-300 text-xs hidden">Incorrect PIN. Try again.</p>
-      <button onclick="checkPin()"
-        class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition">
-        Unlock Hub
+      <h1 class="text-xl font-bold">Sri Lanka Trip Hub</h1>
+      <p class="text-xs text-emerald-200 leading-relaxed">
+        Sign in with an authorized Google account to access itinerary, vouchers, photos, and expenses.
+      </p>
+      <div id="gsiButtonWrap" class="flex justify-center py-2"></div>
+      <p id="authError" class="text-xs text-rose-300 hidden"></p>
+      <button id="guestBypassBtn" onclick="continueLocalSession()"
+        class="w-full py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-emerald-100 text-xs font-medium transition hidden">
+        Continue Offline / Cached View
       </button>
     </div>
   </div>
 
   <!-- TOP HEADER -->
   <header class="sticky top-0 z-30 bg-emerald-900 text-white px-4 py-3 shadow-md">
-    <div class="max-w-lg mx-auto flex items-center justify-between">
-      <div>
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="min-w-0">
         <h1 class="text-lg font-bold leading-tight flex items-center gap-1.5">
           <span>🇱🇰</span> Sri Lanka Trip Hub
         </h1>
-        <p id="syncStatus" class="text-[11px] text-emerald-200">Loading trip data...</p>
+        <p id="syncStatus" class="text-[11px] text-emerald-200 truncate">Loading trip data...</p>
       </div>
-      <button onclick="syncData(true)" id="syncBtn"
-        class="text-xs bg-emerald-800 hover:bg-emerald-700 border border-emerald-700 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1 active:scale-95 transition">
-        <span>↻</span> Sync
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="userBadge" class="hidden sm:inline-block text-[11px] bg-emerald-950/70 px-2.5 py-1 rounded-full text-emerald-200"></span>
+        <button onclick="syncData(true)" id="syncBtn"
+          class="text-xs bg-emerald-800 hover:bg-emerald-700 border border-emerald-700 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1 active:scale-95 transition">
+          <span>↻</span> Sync
+        </button>
+      </div>
     </div>
   </header>
 
   <!-- MAIN CONTENT CONTAINER -->
-  <main class="max-w-lg mx-auto p-4 space-y-4">
+  <main class="max-w-3xl mx-auto p-4 space-y-4">
 
     <!-- ==================== TAB 1: ESSENTIALS ==================== -->
     <section id="tab-essentials" class="space-y-4">
-      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="font-bold text-amber-950 text-sm">Passports, Visas & PDF Tickets</h2>
-            <p class="text-xs text-amber-800 mt-1">
-              Stored privately in Google Drive (not on GitHub) for security. Make sure offline access is enabled in your Drive app.
-            </p>
+      <!-- Embedded PDF / Drive Viewer Panel -->
+      <div id="essentialsViewerCard" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3 hidden">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">In-App Document Viewer</span>
+            <h3 id="essentialsViewerTitle" class="font-bold text-sm text-slate-900 truncate">Document</h3>
           </div>
-          <span class="text-2xl">🔐</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <a id="essentialsExternalLink" href="#" target="_blank" rel="noopener"
+              class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-semibold">
+              Open Drive ↗
+            </a>
+            <button onclick="closeDocViewer('essentials')"
+              class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">
+              ✕ Close
+            </button>
+          </div>
         </div>
-        <a id="vaultLink" href="https://drive.google.com" target="_blank" rel="noopener"
-          class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold py-2.5 px-4 rounded-xl transition">
-          Open Private Drive Vault ↗
-        </a>
+        <iframe id="essentialsFrame" src="" class="w-full h-96 rounded-xl border border-slate-200 bg-slate-50" allow="autoplay"></iframe>
       </div>
 
-      <div id="essentialsList" class="space-y-3"></div>
+      <!-- Essentials Cards Grid -->
+      <div id="essentialsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </section>
 
     <!-- ==================== TAB 2: DAY-BY-DAY ITINERARY ==================== -->
-    <section id="tab-itinerary" class="space-y-3 hidden">
-      <div id="dayPills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-      <div id="itineraryList" class="space-y-4"></div>
+    <section id="tab-itinerary" class="hidden">
+      <!-- Left Day Panel + Day Detail Card -->
+      <div class="flex gap-3 items-start">
+        <!-- Left Vertical Day Selector Panel -->
+        <aside id="leftDayPanel"
+          class="w-24 sm:w-28 shrink-0 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm flex flex-col gap-1.5 sticky top-16">
+        </aside>
+
+        <!-- Right Day Detail Column -->
+        <div class="flex-1 min-w-0 space-y-3">
+          <div id="itineraryList" class="space-y-3"></div>
+
+          <!-- In-App PDF / Voucher / Photo Modal-Style Card -->
+          <div id="dayViewerCard" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3 hidden">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">In-App Viewer</span>
+                <h4 id="dayViewerTitle" class="font-bold text-sm text-slate-900 truncate">Voucher / Photos</h4>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a id="dayViewerExternal" href="#" target="_blank" rel="noopener"
+                  class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-semibold">
+                  Open ↗
+                </a>
+                <button onclick="closeDocViewer('day')"
+                  class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">
+                  ✕ Close
+                </button>
+              </div>
+            </div>
+            <iframe id="dayFrame" src="" class="w-full h-96 rounded-xl border border-slate-200 bg-slate-50" allow="autoplay"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden File / Camera Input for Photo Capture & Upload -->
+      <input id="photoCaptureInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
+      <input id="photoGalleryInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoSelected(event)" />
     </section>
 
     <!-- ==================== TAB 3: EXPENSES ==================== -->
     <section id="tab-expenses" class="space-y-4 hidden">
+      <!-- Summary Card -->
       <div class="bg-gradient-to-br from-emerald-900 to-teal-800 text-white rounded-2xl p-4 shadow-md">
         <div class="flex justify-between items-center text-xs text-emerald-200">
           <span>Total Trip Spend</span>
-          <span id="rateBadge">1 INR ≈ 3.60 LKR</span>
+          <span id="rateBadge">Live FX: 1 INR ≈ 3.57 LKR</span>
         </div>
         <div class="mt-2 flex items-baseline justify-between">
           <div>
@@ -98,25 +146,33 @@
         </div>
       </div>
 
+      <!-- Add Expense Form -->
       <form id="expenseForm" onsubmit="addExpense(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <h3 class="font-bold text-sm text-slate-800">Log New Expense</h3>
-        <div class="grid grid-cols-2 gap-2.5">
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label class="block text-[11px] font-medium text-slate-500 mb-1">Day</label>
-            <select id="expDay" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
-              <option value="Day 1">Day 1</option>
-              <option value="Day 2">Day 2</option>
-              <option value="Day 3">Day 3</option>
-              <option value="Day 4">Day 4</option>
-              <option value="Day 5">Day 5</option>
-              <option value="Day 6">Day 6</option>
-              <option value="Day 7">Day 7</option>
-              <option value="Day 8">Day 8</option>
-              <option value="Day 9">Day 9</option>
-              <option value="Day 10">Day 10</option>
-              <option value="Day 11">Day 11</option>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Date</label>
+            <input id="expDate" type="date" required min="2026-12-10" max="2026-12-20"
+              onchange="updateAutoDayPreview()"
+              class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Trip Day (Auto)</label>
+            <input id="expDayAuto" type="text" readonly
+              class="w-full text-sm rounded-xl border border-slate-200 px-3 py-2 bg-slate-100 text-slate-700 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Payment Mode</label>
+            <select id="expMode" onchange="handlePaymentModeChange()"
+              class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+              <option value="Cash">💵 Cash (LKR only)</option>
+              <option value="Online">💳 Online (LKR / INR)</option>
             </select>
           </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] font-medium text-slate-500 mb-1">Category</label>
             <select id="expCategory" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
@@ -128,6 +184,13 @@
               <option value="Other">🧾 Other</option>
             </select>
           </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Currency</label>
+            <select id="expCurrency" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+              <option value="LKR" selected>LKR</option>
+              <option value="INR">INR (₹)</option>
+            </select>
+          </div>
         </div>
 
         <div>
@@ -136,20 +199,13 @@
             class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
-          <div class="col-span-2">
-            <label class="block text-[11px] font-medium text-slate-500 mb-1">Amount</label>
-            <input id="expAmount" type="number" step="any" min="0" required placeholder="0.00"
-              class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-500 mb-1">Currency</label>
-            <select id="expCurrency" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
-              <option value="LKR">LKR</option>
-              <option value="INR">INR (₹)</option>
-            </select>
-          </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-500 mb-1">Amount</label>
+          <input id="expAmount" type="number" step="any" min="0" required placeholder="0.00"
+            class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
         </div>
+
+        <p id="fxPreviewNote" class="text-[11px] text-slate-500"></p>
 
         <button type="submit" id="saveExpBtn"
           class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm py-2.5 rounded-xl transition active:scale-[0.99]">
@@ -157,6 +213,7 @@
         </button>
       </form>
 
+      <!-- Expense Ledger -->
       <div class="space-y-2">
         <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 px-1">Recent Expenses</h3>
         <div id="expensesList" class="space-y-2"></div>
@@ -167,7 +224,7 @@
 
   <!-- BOTTOM NAVIGATION BAR -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
-    <div class="max-w-lg mx-auto grid grid-cols-3">
+    <div class="max-w-3xl mx-auto grid grid-cols-3">
       <button onclick="switchTab('essentials')" id="nav-essentials"
         class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-semibold">
         <span class="text-lg">🛂</span>
@@ -192,133 +249,171 @@
     // =========================================================================
     const CONFIG = {
       APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyF0lj_2mjFEh2L3HKqf-t1rpwFQPGLrercfdQpibMcrIeCa5Ij8WQTD_E0tcvID65PAQ/exec",
-      PRIVATE_DRIVE_VAULT_URL: "https://drive.google.com",
-      ENABLE_PIN: true,
-      TRIP_PIN: "1234",
-      DEFAULT_LKR_PER_INR: 3.60
+      TRIP_START_DATE: "2026-12-10",
+      TRIP_END_DATE: "2026-12-20",
+      DEFAULT_LKR_PER_INR: 3.57,
+      // Optional Google Sign-In Client ID (create in Google Cloud Console -> APIs & Services -> Credentials)
+      GOOGLE_CLIENT_ID: "",
+      // Allowed Google emails (leave empty [] to allow any signed-in user; populate to restrict)
+      ALLOWED_EMAILS: []
     };
 
     // =========================================================================
     // FALLBACK / SAMPLE DATA (Dec 10 - Dec 20, 2026)
     // =========================================================================
     const SAMPLE_DATA = {
-      exchangeRate: 3.60,
+      exchangeRate: 3.57,
+      fxByDate: {
+        "2026-12-10": 3.57,
+        "2026-12-11": 3.57,
+        "2026-12-12": 3.57,
+        "2026-12-13": 3.57,
+        "2026-12-14": 3.57,
+        "2026-12-15": 3.57,
+        "2026-12-16": 3.57,
+        "2026-12-17": 3.57,
+        "2026-12-18": 3.57,
+        "2026-12-19": 3.57,
+        "2026-12-20": 3.57
+      },
       essentials: [
-        { category: "Flights", title: "CMB Arrival ~11:30 PM (Dec 10) & Return ~10:00 AM (Dec 20)", detail: "Keep flight PDFs and passports in your private Google Drive vault", badge: "Confirmed" },
-        { category: "Visa / ETA", title: "Sri Lanka Tourist ETA", detail: "Approved ETA copies & passports valid 6+ months", badge: "Ready" },
-        { category: "Toddler Meals", title: "Kid-Friendly Sri Lankan Staples", detail: "Ask for Kiri Hodi (mild coconut gravy), Parippu (lentil dhal), plain/egg hoppers & Meekiri (curd + treacle)", badge: "Tip" },
-        { category: "Emergency", title: "Indian High Commission, Colombo", detail: "36-38 Galle Road, Colombo 03 • +94 11 232 7587", badge: "SOS" }
+        { category: "Flights", title: "CMB Arrival ~11:30 PM (Dec 10) & Return ~10:00 AM (Dec 20)", detail: "Flight tickets PDF in restricted Drive folder", badge: "PDF", docUrl: "https://drive.google.com" },
+        { category: "Visa / ETA", title: "Sri Lanka Tourist ETA", detail: "Approved ETA copies for family travelers", badge: "PDF", docUrl: "https://drive.google.com" },
+        { category: "Passport", title: "Passports & ID Copies", detail: "Valid 6+ months • Keep offline copy in Drive app", badge: "PDF", docUrl: "https://drive.google.com" },
+        { category: "Hotels", title: "All Hotel Vouchers & Slips", detail: "Negombo, Kandy, Nuwara Eliya, Ella, Galle, Bentota", badge: "PDF", docUrl: "https://drive.google.com" }
       ],
       itinerary: [
         {
           day: "Day 1",
           date: "Dec 10",
+          isoDate: "2026-12-10",
           title: "Arrival in Negombo",
           highlights: "Arrive CMB ~11:30 PM; immigration, arrival formalities & transfer to hotel",
           food: "Light late snack / hotel rest after ~11:30 PM arrival",
           hotel: "Airport Faith Hotel (Late arrival ~11:30 PM)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Airport+Faith+Hotel+Negombo",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 2",
           date: "Dec 11",
+          isoDate: "2026-12-11",
           title: "Peradeniya & Kandy",
-          highlights: "Royal Botanical Gardens (Peradeniya), travel to Kandy, Temple of the Sacred Tooth Relic & Kandy Lake; optional Buddha statue & viewpoint",
+          highlights: "Morning Royal Botanical Gardens (Peradeniya); travel to Kandy; evening Temple of the Sacred Tooth Relic & Kandy Lake; optional Buddha statue & viewpoint",
           food: "Hela Bojun Hala (Peradeniya), Balaji Dosai (Kandy), The Empire Cafe",
           hotel: "Ceyloni Panorama Resort (Check-in after lunch)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Ceyloni+Panorama+Resort+Kandy",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 3",
           date: "Dec 12",
+          isoDate: "2026-12-12",
           title: "Kandy to Nuwara Eliya",
           highlights: "Drive Kandy to Nuwara Eliya (arrive ~1:00 PM); hotel transfer; evening at Gregory Lake Park",
           food: "Hela Bojun Hala Nuwara Eliya, Themparadu, Gaayathri Mess",
           hotel: "Daffodils Hotel by Kynrock Hotels (Arrive ~1:00 PM)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Daffodils+Hotel+Nuwara+Eliya",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 4",
           date: "Dec 13",
+          isoDate: "2026-12-13",
           title: "Nuwara Eliya: Parks & Tea",
           highlights: "Morning Victoria Park; afternoon Damro Labookellie Tea Centre & tea plantations",
           food: "Themparadu (opposite Victoria Park), Damro Labookellie Tea Lounge",
           hotel: "Daffodils Hotel by Kynrock Hotels (Continued stay)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Damro+Labookellie+Tea+Centre+Sri+Lanka",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 5",
           date: "Dec 14",
+          isoDate: "2026-12-14",
           title: "Travel to Ella & Nine Arch",
           highlights: "Travel to Ella (arrive ~12:00 PM); explore town & visit Nine Arch Bridge",
           food: "360 Ella or Cafe Chill (lunch), Matey Hut",
           hotel: "Rock Side Inn-Ella (Arrive ~12:00 PM)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Nine+Arch+Bridge+Ella",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 6",
           date: "Dec 15",
+          isoDate: "2026-12-15",
           title: "Ella → Udawalawe Safari → Galle",
           highlights: "Udawalawe elephant safari (~9:30 AM – 11:30 AM); lunch; evening drive to Galle",
           food: "Lunch en route / near Udawalawe; Coconut Sambol, Galu Bojuna or Elita Restaurant (Galle)",
           hotel: "Muhsin Villa (Evening arrival in Galle)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Muhsin+Villa+Galle",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 7",
           date: "Dec 16",
+          isoDate: "2026-12-16",
           title: "Galle Fort & Unawatuna",
           highlights: "Morning Galle Fort (colonial architecture & lighthouse); evening Unawatuna Beach",
           food: "Coconut Sambol, Galu Bojuna or Elita Restaurant",
           hotel: "Muhsin Villa (Continued stay)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Galle+Fort+Sri+Lanka",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 8",
           date: "Dec 17",
+          isoDate: "2026-12-17",
           title: "Hikkaduwa → Bentota",
           highlights: "Depart ~10:00 AM for Hikkaduwa beach/surf; lunch; continue to Bentota for evening Madhu River boat safari",
           food: "Salty Swamis or Amaroo (Hikkaduwa lunch); The Catamaran or Malli's Seafood (Bentota)",
           hotel: "Mango Tree Villa Bentota (Evening arrival)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Mango+Tree+Villa+Bentota",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 9",
           date: "Dec 18",
+          isoDate: "2026-12-18",
           title: "Bentota: Turtles & Beach",
           highlights: "Kosgoda Sea Turtle Hatchery (~9:30 AM); snorkeling/water activities; afternoon/evening pool & beach lounge",
           food: "The Catamaran Beach Restaurant or Malli's Seafood",
           hotel: "Mango Tree Villa Bentota (Continued stay)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Kosgoda+Sea+Turtle+Hatchery",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 10",
           date: "Dec 19",
+          isoDate: "2026-12-19",
           title: "Colombo City → Negombo",
           highlights: "Colombo sightseeing (Galle Face Green, Lotus Tower); lunch in Colombo; return to Negombo in evening",
           food: "Upali's by Nawaloka & Galle Face Green stalls (Colombo); Club Ceylon or Salt Restaurant (Negombo)",
           hotel: "Hive 68 - Hotel and Resorts (Evening arrival in Negombo)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Hive+68+Hotel+and+Resorts+Negombo",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         },
         {
           day: "Day 11",
           date: "Dec 20",
+          isoDate: "2026-12-20",
           title: "Departure to Hyderabad",
           highlights: "Early checkout & transfer to CMB; fly Negombo to Hyderabad ~10:00 AM",
           food: "Early hotel breakfast / airport snacks before ~10:00 AM flight",
           hotel: "Checkout → Fly CMB to HYD (~10:00 AM)",
+          voucherUrl: "",
           mapsUrl: "https://maps.google.com/?q=Bandaranaike+International+Airport",
-          photosUrl: "https://photos.google.com"
+          photosUrl: "https://drive.google.com"
         }
       ],
       expenses: []
@@ -327,46 +422,132 @@
     // =========================================================================
     // STATE & STORAGE
     // =========================================================================
-    const STORAGE_KEY = "sl_trip_hub_v1";
+    const STORAGE_KEY = "sl_trip_hub_v2";
     let appState = {
       exchangeRate: CONFIG.DEFAULT_LKR_PER_INR,
+      fxByDate: {},
       essentials: [],
       itinerary: [],
       expenses: [],
-      lastSynced: null
+      lastSynced: null,
+      userEmail: ""
     };
-    let selectedDayFilter = "ALL";
+    let selectedDay = "Day 1";
+    let activeUploadDay = "Day 1";
 
     // =========================================================================
-    // INITIALIZATION & PIN GATE
+    // INITIALIZATION & GOOGLE SIGN-IN
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("vaultLink").href = CONFIG.PRIVATE_DRIVE_VAULT_URL;
-
-      if (CONFIG.ENABLE_PIN && sessionStorage.getItem("sl_unlocked") !== "true") {
-        document.getElementById("pinScreen").classList.remove("hidden");
-      }
-
       loadFromCache();
+      setDefaultDayAndDate();
       renderAll();
+      initGoogleAuthOrBypass();
       syncData(false);
     });
 
-    function checkPin() {
-      const val = document.getElementById("pinInput").value.trim();
-      if (val === CONFIG.TRIP_PIN) {
-        sessionStorage.setItem("sl_unlocked", "true");
-        document.getElementById("pinScreen").classList.add("hidden");
-      } else {
-        document.getElementById("pinError").classList.remove("hidden");
+    function initGoogleAuthOrBypass() {
+      const savedUser = sessionStorage.getItem("sl_google_user");
+      if (savedUser) {
+        appState.userEmail = savedUser;
+        showUserBadge(savedUser);
+        return;
+      }
+
+      if (!CONFIG.GOOGLE_CLIENT_ID) {
+        // Optional sign-in mode when Client ID isn't configured yet
+        return;
+      }
+
+      document.getElementById("authScreen").classList.remove("hidden");
+      if (localStorage.getItem(STORAGE_KEY)) {
+        document.getElementById("guestBypassBtn").classList.remove("hidden");
+      }
+
+      const tryInitGsi = () => {
+        if (window.google && google.accounts && google.accounts.id) {
+          google.accounts.id.initialize({
+            client_id: CONFIG.GOOGLE_CLIENT_ID,
+            callback: handleCredentialResponse
+          });
+          google.accounts.id.renderButton(document.getElementById("gsiButtonWrap"), {
+            theme: "outline",
+            size: "large",
+            shape: "pill"
+          });
+        } else {
+          setTimeout(tryInitGsi, 200);
+        }
+      };
+      tryInitGsi();
+    }
+
+    function handleCredentialResponse(response) {
+      try {
+        const payload = JSON.parse(atob(response.credential.split(".")[1]));
+        const email = (payload.email || "").toLowerCase();
+        if (CONFIG.ALLOWED_EMAILS.length > 0 && !CONFIG.ALLOWED_EMAILS.map(e => e.toLowerCase()).includes(email)) {
+          const err = document.getElementById("authError");
+          err.textContent = `${email} is not on the approved family access list.`;
+          err.classList.remove("hidden");
+          return;
+        }
+        sessionStorage.setItem("sl_google_user", email);
+        appState.userEmail = email;
+        showUserBadge(email);
+        document.getElementById("authScreen").classList.add("hidden");
+      } catch (e) {
+        console.error("Auth parse error", e);
       }
     }
 
+    function continueLocalSession() {
+      document.getElementById("authScreen").classList.add("hidden");
+    }
+
+    function showUserBadge(email) {
+      const badge = document.getElementById("userBadge");
+      badge.textContent = email;
+      badge.classList.remove("hidden");
+    }
+
+    function setDefaultDayAndDate() {
+      // If today falls within trip dates, select matching day; otherwise default to Day 1
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const match = appState.itinerary.find(d => d.isoDate === todayIso);
+      selectedDay = match ? match.day : (appState.itinerary[0]?.day || "Day 1");
+
+      const expDateInput = document.getElementById("expDate");
+      expDateInput.value = match ? match.isoDate : CONFIG.TRIP_START_DATE;
+      updateAutoDayPreview();
+    }
+
+    function getDayForDate(isoDate) {
+      if (!isoDate) return "Day 1";
+      const found = appState.itinerary.find(d => d.isoDate === isoDate);
+      if (found) return found.day;
+      const start = new Date(CONFIG.TRIP_START_DATE + "T00:00:00");
+      const curr = new Date(isoDate + "T00:00:00");
+      const diffDays = Math.floor((curr - start) / (1000 * 60 * 60 * 24)) + 1;
+      if (diffDays >= 1 && diffDays <= 11) return `Day ${diffDays}`;
+      return "Day 1";
+    }
+
+    function updateAutoDayPreview() {
+      const isoDate = document.getElementById("expDate").value;
+      const dayLabel = getDayForDate(isoDate);
+      document.getElementById("expDayAuto").value = dayLabel;
+      fetchFxForDate(isoDate, true);
+    }
+
+    // =========================================================================
+    // CACHE & SYNC
+    // =========================================================================
     function loadFromCache() {
       const cached = localStorage.getItem(STORAGE_KEY);
       if (cached) {
         try {
-          appState = JSON.parse(cached);
+          appState = { ...SAMPLE_DATA, ...JSON.parse(cached) };
           updateSyncLabel(appState.lastSynced ? `Offline cache: ${appState.lastSynced}` : "Loaded from offline cache");
           return;
         } catch (e) {
@@ -375,7 +556,7 @@
       }
       appState = { ...SAMPLE_DATA, lastSynced: "Sample Mode (Offline Ready)" };
       saveToCache();
-      updateSyncLabel("Sample Mode • Syncing with Google Sheet...");
+      updateSyncLabel("Sample Mode • Syncing...");
     }
 
     function saveToCache() {
@@ -386,17 +567,8 @@
       document.getElementById("syncStatus").textContent = text;
     }
 
-    // =========================================================================
-    // SYNC WITH GOOGLE APPS SCRIPT
-    // =========================================================================
     async function syncData(manual) {
-      if (!CONFIG.APPS_SCRIPT_URL) {
-        if (manual) {
-          alert("Demo Mode active: Add your Google Apps Script Web App URL inside CONFIG.APPS_SCRIPT_URL in index.html.");
-        }
-        return;
-      }
-
+      if (!CONFIG.APPS_SCRIPT_URL) return;
       const btn = document.getElementById("syncBtn");
       btn.textContent = "Syncing...";
       try {
@@ -404,15 +576,15 @@
         for (const item of unsynced) {
           await fetch(CONFIG.APPS_SCRIPT_URL, {
             method: "POST",
-            body: JSON.stringify({ action: "addExpense", expense: item })
+            body: JSON.stringify({ action: "addExpense", expense: item, userEmail: appState.userEmail })
           });
           item.synced = true;
         }
 
         const res = await fetch(CONFIG.APPS_SCRIPT_URL);
         const data = await res.json();
-        if (data.essentials) appState.essentials = data.essentials;
-        if (data.itinerary) appState.itinerary = data.itinerary;
+        if (data.essentials && data.essentials.length) appState.essentials = data.essentials;
+        if (data.itinerary && data.itinerary.length) appState.itinerary = data.itinerary;
         if (data.expenses) appState.expenses = data.expenses.map(e => ({ ...e, synced: true }));
         if (data.exchangeRate) appState.exchangeRate = Number(data.exchangeRate) || CONFIG.DEFAULT_LKR_PER_INR;
 
@@ -426,6 +598,47 @@
       } finally {
         btn.innerHTML = "<span>↻</span> Sync";
       }
+    }
+
+    // =========================================================================
+    // DYNAMIC EXCHANGE RATE FOR A SPECIFIC DATE (Frankfurter API + fallback)
+    // =========================================================================
+    async function fetchFxForDate(isoDate, updateNote = false) {
+      if (!isoDate) return appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR;
+
+      if (appState.fxByDate && appState.fxByDate[isoDate]) {
+        const cachedRate = Number(appState.fxByDate[isoDate]);
+        if (updateNote) {
+          document.getElementById("fxPreviewNote").textContent = `FX rate for ${isoDate}: 1 INR = ${cachedRate.toFixed(2)} LKR`;
+        }
+        return cachedRate;
+      }
+
+      try {
+        // Frankfurter supports historical & latest dates (YYYY-MM-DD); falls back gracefully if LKR isn't listed
+        const url = `https://api.frankfurter.app/${isoDate}?from=INR&to=LKR`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const json = await res.json();
+          const rate = Number(json?.rates?.LKR);
+          if (rate > 0) {
+            appState.fxByDate[isoDate] = rate;
+            saveToCache();
+            if (updateNote) {
+              document.getElementById("fxPreviewNote").textContent = `FX rate for ${isoDate}: 1 INR = ${rate.toFixed(2)} LKR`;
+            }
+            return rate;
+          }
+        }
+      } catch (e) {
+        // Fallback to sheet/default rate when offline or unsupported
+      }
+
+      const fallback = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR);
+      if (updateNote) {
+        document.getElementById("fxPreviewNote").textContent = `Using sheet/default FX rate: 1 INR ≈ ${fallback.toFixed(2)} LKR`;
+      }
+      return fallback;
     }
 
     // =========================================================================
@@ -451,97 +664,242 @@
     // =========================================================================
     function renderAll() {
       renderEssentials();
-      renderDayPills();
+      renderLeftDayPanel();
       renderItinerary();
       renderExpenses();
     }
 
     function renderEssentials() {
       const container = document.getElementById("essentialsList");
-      container.innerHTML = appState.essentials.map(item => `
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">${escapeHtml(item.category)}</span>
-            ${item.badge ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(item.badge)}</span>` : ""}
+      container.innerHTML = appState.essentials.map((item, idx) => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">${escapeHtml(item.category)}</span>
+              ${item.badge ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(item.badge)}</span>` : ""}
+            </div>
+            <h3 class="font-bold text-slate-900 text-sm mt-1">${escapeHtml(item.title)}</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.detail)}</p>
           </div>
-          <h3 class="font-bold text-slate-900 text-sm mt-1">${escapeHtml(item.title)}</h3>
-          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.detail)}</p>
+          ${item.docUrl ? `
+            <button onclick="openInAppViewer('essentials', ${idx})"
+              class="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition">
+              📄 Open in Viewer
+            </button>
+          ` : ""}
         </div>
       `).join("");
     }
 
-    function renderDayPills() {
-      const pills = document.getElementById("dayPills");
-      const days = ["ALL", ...appState.itinerary.map(d => d.day)];
-      pills.innerHTML = days.map(day => {
-        const active = selectedDayFilter === day;
+    function renderLeftDayPanel() {
+      const panel = document.getElementById("leftDayPanel");
+      panel.innerHTML = appState.itinerary.map(d => {
+        const active = selectedDay === d.day;
         return `
-          <button onclick="filterDay('${day}')"
-            class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+          <button onclick="selectDay('${escapeHtml(d.day)}')"
+            class="w-full text-left px-2.5 py-2 rounded-xl transition flex flex-col ${
               active
                 ? "bg-emerald-800 text-white shadow-sm"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                : "hover:bg-slate-100 text-slate-700"
             }">
-            ${day === "ALL" ? "All Days" : day}
+            <span class="text-xs font-bold leading-tight">${escapeHtml(d.day)}</span>
+            <span class="text-[10px] ${active ? "text-emerald-200" : "text-slate-400"}">${escapeHtml(d.date)}</span>
           </button>
         `;
       }).join("");
     }
 
-    function filterDay(day) {
-      selectedDayFilter = day;
-      renderDayPills();
+    function selectDay(day) {
+      selectedDay = day;
+      renderLeftDayPanel();
       renderItinerary();
     }
 
     function renderItinerary() {
       const container = document.getElementById("itineraryList");
-      const filtered = selectedDayFilter === "ALL"
-        ? appState.itinerary
-        : appState.itinerary.filter(d => d.day === selectedDayFilter);
+      const item = appState.itinerary.find(d => d.day === selectedDay) || appState.itinerary[0];
+      if (!item) {
+        container.innerHTML = "";
+        return;
+      }
 
-      container.innerHTML = filtered.map(item => `
+      container.innerHTML = `
         <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-lg">${escapeHtml(item.day)}</span>
-                <span class="text-xs font-medium text-slate-500">${escapeHtml(item.date)}</span>
-              </div>
-              <h3 class="font-bold text-base text-slate-900 mt-1.5">${escapeHtml(item.title)}</h3>
-            </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-lg">${escapeHtml(item.day)}</span>
+            <span class="text-xs font-medium text-slate-500">${escapeHtml(item.date)}</span>
           </div>
-
+          <h3 class="font-bold text-base text-slate-900">${escapeHtml(item.title)}</h3>
           <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.highlights)}</p>
 
-          <div class="space-y-2 pt-1 border-t border-slate-100 text-xs">
+          <div class="space-y-2 pt-2 border-t border-slate-100 text-xs">
             <div class="flex gap-2">
               <span>🍽️</span>
-              <div><span class="font-semibold text-slate-700">Food Ideas:</span> <span class="text-slate-600">${escapeHtml(item.food)}</span></div>
+              <div><span class="font-semibold text-slate-700">Food Spots:</span> <span class="text-slate-600">${escapeHtml(item.food)}</span></div>
             </div>
-            <div class="flex gap-2">
-              <span>🏨</span>
-              <div><span class="font-semibold text-slate-700">Stay & Slip:</span> <span class="text-slate-600">${escapeHtml(item.hotel)}</span></div>
+            <div class="flex gap-2 items-start justify-between">
+              <div class="flex gap-2">
+                <span>🏨</span>
+                <div><span class="font-semibold text-slate-700">Hotel:</span> <span class="text-slate-600">${escapeHtml(item.hotel)}</span></div>
+              </div>
+              ${item.voucherUrl ? `
+                <button onclick="openDayVoucher('${escapeHtml(item.day)}')"
+                  class="shrink-0 text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1 rounded-lg font-semibold">
+                  Voucher PDF
+                </button>
+              ` : ""}
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2 pt-1">
+          <!-- Map & Day Photo Actions -->
+          <div class="grid grid-cols-2 gap-2 pt-2">
             <a href="${item.mapsUrl || '#'}" target="_blank" rel="noopener"
               class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
-              <span>📍</span> Open Map
+              <span>📍</span> Map
             </a>
-            <a href="${item.photosUrl || '#'}" target="_blank" rel="noopener"
+            <button onclick="openDayPhotos('${escapeHtml(item.day)}')"
               class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
-              <span>📸</span> Day Photos
-            </a>
+              <span>📸</span> View Photos
+            </button>
+          </div>
+
+          <!-- Capture & Upload Controls for Day Photos -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="triggerPhotoInput('${escapeHtml(item.day)}', 'camera')"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+              <span>📷</span> Capture Photo
+            </button>
+            <button onclick="triggerPhotoInput('${escapeHtml(item.day)}', 'gallery')"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-semibold transition">
+              <span>⬆️</span> Upload Photos
+            </button>
           </div>
         </article>
-      `).join("");
+      `;
+    }
+
+    // =========================================================================
+    // IN-APP PDF / DRIVE VIEWER HELPERS
+    // =========================================================================
+    function toDrivePreviewUrl(url) {
+      if (!url) return "";
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://drive.google.com/file/d/${match[1]}/preview`;
+      }
+      return url;
+    }
+
+    function openInAppViewer(scope, index) {
+      const item = appState.essentials[index];
+      if (!item || !item.docUrl) return;
+      document.getElementById("essentialsViewerTitle").textContent = item.title;
+      document.getElementById("essentialsExternalLink").href = item.docUrl;
+      document.getElementById("essentialsFrame").src = toDrivePreviewUrl(item.docUrl);
+      document.getElementById("essentialsViewerCard").classList.remove("hidden");
+      document.getElementById("essentialsViewerCard").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function openDayVoucher(day) {
+      const item = appState.itinerary.find(d => d.day === day);
+      if (!item || !item.voucherUrl) return;
+      document.getElementById("dayViewerTitle").textContent = `${item.day} Hotel Voucher — ${item.hotel}`;
+      document.getElementById("dayViewerExternal").href = item.voucherUrl;
+      document.getElementById("dayFrame").src = toDrivePreviewUrl(item.voucherUrl);
+      document.getElementById("dayViewerCard").classList.remove("hidden");
+    }
+
+    function openDayPhotos(day) {
+      const item = appState.itinerary.find(d => d.day === day);
+      if (!item || !item.photosUrl) return;
+      document.getElementById("dayViewerTitle").textContent = `${item.day} (${item.date}) Photos`;
+      document.getElementById("dayViewerExternal").href = item.photosUrl;
+      document.getElementById("dayFrame").src = item.photosUrl;
+      document.getElementById("dayViewerCard").classList.remove("hidden");
+    }
+
+    function closeDocViewer(which) {
+      if (which === "essentials") {
+        document.getElementById("essentialsViewerCard").classList.add("hidden");
+        document.getElementById("essentialsFrame").src = "";
+      } else {
+        document.getElementById("dayViewerCard").classList.add("hidden");
+        document.getElementById("dayFrame").src = "";
+      }
+    }
+
+    // =========================================================================
+    // PHOTO CAPTURE & UPLOAD TO DRIVE VIA APPS SCRIPT
+    // =========================================================================
+    function triggerPhotoInput(day, mode) {
+      activeUploadDay = day;
+      if (mode === "camera") {
+        document.getElementById("photoCaptureInput").click();
+      } else {
+        document.getElementById("photoGalleryInput").click();
+      }
+    }
+
+    async function handlePhotoSelected(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (!files.length) return;
+
+      if (!CONFIG.APPS_SCRIPT_URL) {
+        alert("Connect your Apps Script URL first to upload photos into your day-wise Google Drive folders.");
+        return;
+      }
+
+      updateSyncLabel(`Uploading ${files.length} photo(s) for ${activeUploadDay}...`);
+
+      for (const file of files) {
+        const base64 = await readFileAsBase64(file);
+        try {
+          await fetch(CONFIG.APPS_SCRIPT_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "uploadPhoto",
+              day: activeUploadDay,
+              fileName: `${activeUploadDay.replace(/\s+/g, "_")}_${Date.now()}_${file.name}`,
+              mimeType: file.type || "image/jpeg",
+              base64Data: base64
+            })
+          });
+        } catch (err) {
+          console.error("Photo upload error", err);
+        }
+      }
+
+      updateSyncLabel(`Uploaded ${files.length} photo(s) to ${activeUploadDay} Drive folder`);
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // EXPENSES: CASH (LKR ONLY) vs ONLINE (LKR DEFAULT, INR OPTION) + DATE FX
+    // =========================================================================
+    function handlePaymentModeChange() {
+      const mode = document.getElementById("expMode").value;
+      const currencySelect = document.getElementById("expCurrency");
+      if (mode === "Cash") {
+        currencySelect.value = "LKR";
+        currencySelect.disabled = true;
+      } else {
+        currencySelect.disabled = false;
+        if (!currencySelect.value) currencySelect.value = "LKR";
+      }
     }
 
     function renderExpenses() {
-      const rate = appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR;
-      document.getElementById("rateBadge").textContent = `1 INR ≈ ${rate.toFixed(2)} LKR`;
+      const defaultRate = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR);
+      document.getElementById("rateBadge").textContent = `Base FX: 1 INR ≈ ${defaultRate.toFixed(2)} LKR`;
 
       let totalInr = 0;
       let totalLkr = 0;
@@ -549,6 +907,7 @@
 
       appState.expenses.forEach(exp => {
         const amt = Number(exp.amount) || 0;
+        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
         if (exp.currency === "INR") {
           totalInr += amt;
           totalLkr += amt * rate;
@@ -572,13 +931,16 @@
 
       list.innerHTML = [...appState.expenses].reverse().map(exp => {
         const amt = Number(exp.amount) || 0;
+        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
         const inrEq = exp.currency === "INR" ? amt : amt / rate;
         return `
           <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(exp.day)}</span>
+                <span class="text-[10px] text-slate-400">${escapeHtml(exp.date || "")}</span>
                 <span class="text-[11px] font-medium text-emerald-700">${escapeHtml(exp.category)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">${escapeHtml(exp.mode || "Online")}</span>
                 ${!exp.synced ? `<span class="text-[10px] text-amber-600 font-semibold">• Offline</span>` : ""}
               </div>
               <p class="text-sm font-semibold text-slate-800 truncate mt-1">${escapeHtml(exp.desc)}</p>
@@ -587,25 +949,31 @@
               <div class="text-sm font-bold text-slate-900">
                 ${exp.currency === "INR" ? "₹" : "LKR "}${amt.toLocaleString()}
               </div>
-              <div class="text-[11px] text-slate-400">≈ ₹${Math.round(inrEq).toLocaleString("en-IN")}</div>
+              <div class="text-[11px] text-slate-400">≈ ₹${Math.round(inrEq).toLocaleString("en-IN")} (@${rate.toFixed(2)})</div>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    // =========================================================================
-    // ADD EXPENSE HANDLER
-    // =========================================================================
     async function addExpense(e) {
       e.preventDefault();
+      const dateVal = document.getElementById("expDate").value;
+      const dayVal = getDayForDate(dateVal);
+      const modeVal = document.getElementById("expMode").value;
+      const currencyVal = modeVal === "Cash" ? "LKR" : document.getElementById("expCurrency").value;
+      const fxRate = await fetchFxForDate(dateVal, false);
+
       const newExp = {
         id: Date.now(),
-        day: document.getElementById("expDay").value,
+        date: dateVal,
+        day: dayVal,
+        mode: modeVal,
         category: document.getElementById("expCategory").value,
         desc: document.getElementById("expDesc").value.trim(),
         amount: parseFloat(document.getElementById("expAmount").value),
-        currency: document.getElementById("expCurrency").value,
+        currency: currencyVal,
+        fxRate: fxRate,
         synced: false
       };
 
@@ -613,6 +981,9 @@
       saveToCache();
       renderExpenses();
       document.getElementById("expenseForm").reset();
+      document.getElementById("expDate").value = dateVal;
+      handlePaymentModeChange();
+      updateAutoDayPreview();
 
       if (CONFIG.APPS_SCRIPT_URL && navigator.onLine) {
         syncData(false);
