@@ -6,7 +6,6 @@
   <title>Sri Lanka Trip Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* Smooth mobile scrolling and safe-area padding */
     body {
       -webkit-tap-highlight-color: transparent;
       padding-bottom: 84px;
@@ -55,7 +54,6 @@
 
     <!-- ==================== TAB 1: ESSENTIALS ==================== -->
     <section id="tab-essentials" class="space-y-4">
-      <!-- Secure Vault Banner -->
       <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm">
         <div class="flex items-start justify-between gap-3">
           <div>
@@ -72,21 +70,17 @@
         </a>
       </div>
 
-      <!-- Essentials Dynamic List -->
       <div id="essentialsList" class="space-y-3"></div>
     </section>
 
     <!-- ==================== TAB 2: DAY-BY-DAY ITINERARY ==================== -->
     <section id="tab-itinerary" class="space-y-3 hidden">
-      <!-- Day Filter Pills -->
       <div id="dayPills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-      <!-- Day Cards -->
       <div id="itineraryList" class="space-y-4"></div>
     </section>
 
     <!-- ==================== TAB 3: EXPENSES ==================== -->
     <section id="tab-expenses" class="space-y-4 hidden">
-      <!-- Summary Card -->
       <div class="bg-gradient-to-br from-emerald-900 to-teal-800 text-white rounded-2xl p-4 shadow-md">
         <div class="flex justify-between items-center text-xs text-emerald-200">
           <span>Total Trip Spend</span>
@@ -104,7 +98,6 @@
         </div>
       </div>
 
-      <!-- Add Expense Form -->
       <form id="expenseForm" onsubmit="addExpense(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <h3 class="font-bold text-sm text-slate-800">Log New Expense</h3>
         <div class="grid grid-cols-2 gap-2.5">
@@ -120,6 +113,8 @@
               <option value="Day 7">Day 7</option>
               <option value="Day 8">Day 8</option>
               <option value="Day 9">Day 9</option>
+              <option value="Day 10">Day 10</option>
+              <option value="Day 11">Day 11</option>
             </select>
           </div>
           <div>
@@ -162,7 +157,6 @@
         </button>
       </form>
 
-      <!-- Expense Ledger -->
       <div class="space-y-2">
         <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 px-1">Recent Expenses</h3>
         <div id="expensesList" class="space-y-2"></div>
@@ -194,77 +188,140 @@
 
   <script>
     // =========================================================================
-    // CONFIGURATION — Customize these values before deploying to GitHub Pages
+    // CONFIGURATION
     // =========================================================================
     const CONFIG = {
-      // Paste your deployed Google Apps Script Web App URL here when ready:
-      APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyF0lj_2mjFEh2L3HKqf-t1rpwFQPGLrercfdQpibMcrIeCa5Ij8WQTD_E0tcvID65PAQ/exec", 
-      // Private Google Drive folder URL for Passports, Visas & PDF Tickets:
+      APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyF0lj_2mjFEh2L3HKqf-t1rpwFQPGLrercfdQpibMcrIeCa5Ij8WQTD_E0tcvID65PAQ/exec",
       PRIVATE_DRIVE_VAULT_URL: "https://drive.google.com",
-      // Optional lightweight PIN gate (set ENABLE_PIN to false to disable):
       ENABLE_PIN: true,
       TRIP_PIN: "1234",
-      // Fallback LKR per 1 INR exchange rate (overridden if sheet returns rate):
       DEFAULT_LKR_PER_INR: 3.60
     };
 
     // =========================================================================
-    // SAMPLE DATA (Used automatically until Apps Script URL is connected)
+    // FALLBACK / SAMPLE DATA (Dec 10 - Dec 20, 2026)
     // =========================================================================
     const SAMPLE_DATA = {
       exchangeRate: 3.60,
       essentials: [
-        { category: "Flights", title: "HYD ⇄ CMB Return Flights", detail: "PNR: ABC123 • Check-in 3 hrs prior • Terminal 1", badge: "Confirmed" },
-        { category: "Visa / ETA", title: "Sri Lanka Electronic Travel Authorization", detail: "Keep printed copy + passport valid 6+ months", badge: "Ready" },
-        { category: "Connectivity", title: "Dialog Tourist SIM / eSIM", detail: "Pick up at Bandaranaike Airport arrivals lobby", badge: "Tip" },
+        { category: "Flights", title: "CMB Arrival ~11:30 PM (Dec 10) & Return ~10:00 AM (Dec 20)", detail: "Keep flight PDFs and passports in your private Google Drive vault", badge: "Confirmed" },
+        { category: "Visa / ETA", title: "Sri Lanka Tourist ETA", detail: "Approved ETA copies & passports valid 6+ months", badge: "Ready" },
+        { category: "Toddler Meals", title: "Kid-Friendly Sri Lankan Staples", detail: "Ask for Kiri Hodi (mild coconut gravy), Parippu (lentil dhal), plain/egg hoppers & Meekiri (curd + treacle)", badge: "Tip" },
         { category: "Emergency", title: "Indian High Commission, Colombo", detail: "36-38 Galle Road, Colombo 03 • +94 11 232 7587", badge: "SOS" }
       ],
       itinerary: [
         {
           day: "Day 1",
-          date: "Dec 11",
+          date: "Dec 10",
           title: "Arrival in Negombo",
-          highlights: "Airport pickup, beach sunset walk, relaxed evening recovery",
-          food: " Lords Restaurant / Seafood by Negombo Beach",
-          hotel: "Jetwing Blue / Beach Resort • Check-in: 2:00 PM (Ref #NEG-881)",
-          mapsUrl: "https://maps.google.com/?q=Negombo+Beach+Sri+Lanka",
+          highlights: "Arrive CMB ~11:30 PM; immigration, arrival formalities & transfer to hotel",
+          food: "Light late snack / hotel rest after ~11:30 PM arrival",
+          hotel: "Airport Faith Hotel (Late arrival ~11:30 PM)",
+          mapsUrl: "https://maps.google.com/?q=Airport+Faith+Hotel+Negombo",
           photosUrl: "https://photos.google.com"
         },
         {
           day: "Day 2",
-          date: "Dec 12",
+          date: "Dec 11",
           title: "Peradeniya & Kandy",
-          highlights: "Royal Botanical Gardens, Kandy Lake stroll, Cultural Dance Show",
-          food: "Balaji Dosai / Cafe Secret Alley (Kandy)",
-          hotel: "Earl's Regent / Kandy Hills • Check-in: 2:00 PM (Ref #KDY-402)",
-          mapsUrl: "https://maps.google.com/?q=Royal+Botanical+Gardens+Peradeniya",
+          highlights: "Royal Botanical Gardens (Peradeniya), travel to Kandy, Temple of the Sacred Tooth Relic & Kandy Lake; optional Buddha statue & viewpoint",
+          food: "Hela Bojun Hala (Peradeniya), Balaji Dosai (Kandy), The Empire Cafe",
+          hotel: "Ceyloni Panorama Resort (Check-in after lunch)",
+          mapsUrl: "https://maps.google.com/?q=Ceyloni+Panorama+Resort+Kandy",
           photosUrl: "https://photos.google.com"
         },
         {
           day: "Day 3",
-          date: "Dec 13",
-          title: "Nuwara Eliya Tea Country",
-          highlights: "Ramboda Falls, Damro Tea Factory tour, Gregory Lake",
-          food: "Grand Indian / Themparadu",
-          hotel: "Araliya Green Hills • Check-in: 2:00 PM (Ref #NE-519)",
-          mapsUrl: "https://maps.google.com/?q=Gregory+Lake+Nuwara+Eliya",
+          date: "Dec 12",
+          title: "Kandy to Nuwara Eliya",
+          highlights: "Drive Kandy to Nuwara Eliya (arrive ~1:00 PM); hotel transfer; evening at Gregory Lake Park",
+          food: "Hela Bojun Hala Nuwara Eliya, Themparadu, Gaayathri Mess",
+          hotel: "Daffodils Hotel by Kynrock Hotels (Arrive ~1:00 PM)",
+          mapsUrl: "https://maps.google.com/?q=Daffodils+Hotel+Nuwara+Eliya",
           photosUrl: "https://photos.google.com"
         },
         {
           day: "Day 4",
+          date: "Dec 13",
+          title: "Nuwara Eliya: Parks & Tea",
+          highlights: "Morning Victoria Park; afternoon Damro Labookellie Tea Centre & tea plantations",
+          food: "Themparadu (opposite Victoria Park), Damro Labookellie Tea Lounge",
+          hotel: "Daffodils Hotel by Kynrock Hotels (Continued stay)",
+          mapsUrl: "https://maps.google.com/?q=Damro+Labookellie+Tea+Centre+Sri+Lanka",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 5",
           date: "Dec 14",
-          title: "Scenic Train to Ella",
-          highlights: "Nanu Oya to Ella train ride, Nine Arch Bridge, Little Adam's Peak",
-          food: "Cafe Chill / Matey Hut (Ella)",
-          hotel: "Ella Flower Garden Resort • Check-in: 2:00 PM (Ref #ELL-210)",
+          title: "Travel to Ella & Nine Arch",
+          highlights: "Travel to Ella (arrive ~12:00 PM); explore town & visit Nine Arch Bridge",
+          food: "360 Ella or Cafe Chill (lunch), Matey Hut",
+          hotel: "Rock Side Inn-Ella (Arrive ~12:00 PM)",
           mapsUrl: "https://maps.google.com/?q=Nine+Arch+Bridge+Ella",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 6",
+          date: "Dec 15",
+          title: "Ella → Udawalawe Safari → Galle",
+          highlights: "Udawalawe elephant safari (~9:30 AM – 11:30 AM); lunch; evening drive to Galle",
+          food: "Lunch en route / near Udawalawe; Coconut Sambol, Galu Bojuna or Elita Restaurant (Galle)",
+          hotel: "Muhsin Villa (Evening arrival in Galle)",
+          mapsUrl: "https://maps.google.com/?q=Muhsin+Villa+Galle",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 7",
+          date: "Dec 16",
+          title: "Galle Fort & Unawatuna",
+          highlights: "Morning Galle Fort (colonial architecture & lighthouse); evening Unawatuna Beach",
+          food: "Coconut Sambol, Galu Bojuna or Elita Restaurant",
+          hotel: "Muhsin Villa (Continued stay)",
+          mapsUrl: "https://maps.google.com/?q=Galle+Fort+Sri+Lanka",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 8",
+          date: "Dec 17",
+          title: "Hikkaduwa → Bentota",
+          highlights: "Depart ~10:00 AM for Hikkaduwa beach/surf; lunch; continue to Bentota for evening Madhu River boat safari",
+          food: "Salty Swamis or Amaroo (Hikkaduwa lunch); The Catamaran or Malli's Seafood (Bentota)",
+          hotel: "Mango Tree Villa Bentota (Evening arrival)",
+          mapsUrl: "https://maps.google.com/?q=Mango+Tree+Villa+Bentota",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 9",
+          date: "Dec 18",
+          title: "Bentota: Turtles & Beach",
+          highlights: "Kosgoda Sea Turtle Hatchery (~9:30 AM); snorkeling/water activities; afternoon/evening pool & beach lounge",
+          food: "The Catamaran Beach Restaurant or Malli's Seafood",
+          hotel: "Mango Tree Villa Bentota (Continued stay)",
+          mapsUrl: "https://maps.google.com/?q=Kosgoda+Sea+Turtle+Hatchery",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 10",
+          date: "Dec 19",
+          title: "Colombo City → Negombo",
+          highlights: "Colombo sightseeing (Galle Face Green, Lotus Tower); lunch in Colombo; return to Negombo in evening",
+          food: "Upali's by Nawaloka & Galle Face Green stalls (Colombo); Club Ceylon or Salt Restaurant (Negombo)",
+          hotel: "Hive 68 - Hotel and Resorts (Evening arrival in Negombo)",
+          mapsUrl: "https://maps.google.com/?q=Hive+68+Hotel+and+Resorts+Negombo",
+          photosUrl: "https://photos.google.com"
+        },
+        {
+          day: "Day 11",
+          date: "Dec 20",
+          title: "Departure to Hyderabad",
+          highlights: "Early checkout & transfer to CMB; fly Negombo to Hyderabad ~10:00 AM",
+          food: "Early hotel breakfast / airport snacks before ~10:00 AM flight",
+          hotel: "Checkout → Fly CMB to HYD (~10:00 AM)",
+          mapsUrl: "https://maps.google.com/?q=Bandaranaike+International+Airport",
           photosUrl: "https://photos.google.com"
         }
       ],
-      expenses: [
-        { id: 1, day: "Day 1", category: "Transport", desc: "Airport to Negombo Cab", amount: 4500, currency: "LKR", synced: true },
-        { id: 2, day: "Day 1", category: "Food", desc: "Welcome Dinner", amount: 8200, currency: "LKR", synced: true }
-      ]
+      expenses: []
     };
 
     // =========================================================================
@@ -316,10 +373,9 @@
           console.warn("Cache parse error", e);
         }
       }
-      // Seed with sample data on first run
       appState = { ...SAMPLE_DATA, lastSynced: "Sample Mode (Offline Ready)" };
       saveToCache();
-      updateSyncLabel("Sample Mode • Connect Apps Script URL to live-sync");
+      updateSyncLabel("Sample Mode • Syncing with Google Sheet...");
     }
 
     function saveToCache() {
@@ -331,12 +387,12 @@
     }
 
     // =========================================================================
-    // SYNC WITH GOOGLE APPS SCRIPT (OPTIONAL LIVE BACKEND)
+    // SYNC WITH GOOGLE APPS SCRIPT
     // =========================================================================
     async function syncData(manual) {
       if (!CONFIG.APPS_SCRIPT_URL) {
         if (manual) {
-          alert("Demo Mode active: Add your Google Apps Script Web App URL inside CONFIG.APPS_SCRIPT_URL in index.html to sync with Google Sheets.");
+          alert("Demo Mode active: Add your Google Apps Script Web App URL inside CONFIG.APPS_SCRIPT_URL in index.html.");
         }
         return;
       }
@@ -344,7 +400,6 @@
       const btn = document.getElementById("syncBtn");
       btn.textContent = "Syncing...";
       try {
-        // First push any unsynced offline expenses
         const unsynced = appState.expenses.filter(e => !e.synced);
         for (const item of unsynced) {
           await fetch(CONFIG.APPS_SCRIPT_URL, {
@@ -354,7 +409,6 @@
           item.synced = true;
         }
 
-        // Fetch fresh data
         const res = await fetch(CONFIG.APPS_SCRIPT_URL);
         const data = await res.json();
         if (data.essentials) appState.essentials = data.essentials;
@@ -565,12 +619,12 @@
       }
     }
 
-function escapeHtml(str) {
+    function escapeHtml(str) {
       if (str === null || str === undefined) return "";
       return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
         .replace(/"/g, '"');
     }
   </script>
