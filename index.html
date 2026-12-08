@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Sri Lanka Trip Hub</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇱🇰</text></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -28,7 +29,7 @@
       </p>
       <div id="gsiButtonWrap" class="flex justify-center py-2"></div>
       <p id="authError" class="text-xs text-rose-300 hidden"></p>
-      <button id="guestBypassBtn" onclick="continueLocalSession()"
+      <button type="button" id="guestBypassBtn" onclick="continueLocalSession()"
         class="w-full py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-emerald-100 text-xs font-medium transition hidden">
         Continue Offline / Cached View
       </button>
@@ -46,7 +47,7 @@
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <span id="userBadge" class="hidden sm:inline-block text-[11px] bg-emerald-950/70 px-2.5 py-1 rounded-full text-emerald-200"></span>
-        <button onclick="syncData(true)" id="syncBtn"
+        <button type="button" onclick="syncData(true)" id="syncBtn"
           class="text-xs bg-emerald-800 hover:bg-emerald-700 border border-emerald-700 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1 active:scale-95 transition">
           <span>↻</span> Sync
         </button>
@@ -65,19 +66,16 @@
     <!-- ==================== TAB 2: DAY-BY-DAY ITINERARY ==================== -->
     <section id="tab-itinerary" class="hidden">
       <div class="flex gap-3 items-start">
-        <!-- Left Vertical Day Selector Panel -->
         <aside id="leftDayPanel"
           class="w-24 sm:w-28 shrink-0 bg-white border border-slate-200 rounded-2xl p-2 shadow-sm flex flex-col gap-1.5 sticky top-16">
         </aside>
 
-        <!-- Right Day Detail Column -->
         <div class="flex-1 min-w-0 space-y-3">
           <div id="itineraryList" class="space-y-3"></div>
           <p id="photoUploadStatus" class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 hidden"></p>
         </div>
       </div>
 
-      <!-- Hidden File / Camera Inputs for Photo Capture & Upload -->
       <input id="photoCaptureInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
       <input id="photoGalleryInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoSelected(event)" />
     </section>
@@ -204,7 +202,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-xl border border-slate-200 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-sm text-slate-800">Quick Edit Expense</h3>
-        <button onclick="closeEditModal()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">✕ Close</button>
+        <button type="button" onclick="closeEditModal()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">✕ Close</button>
       </div>
 
       <form id="editExpenseForm" onsubmit="saveEditedExpense(event)" class="space-y-2.5">
@@ -265,17 +263,17 @@
   <!-- BOTTOM NAVIGATION BAR -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg">
     <div class="max-w-3xl mx-auto grid grid-cols-3">
-      <button onclick="switchTab('essentials')" id="nav-essentials"
+      <button type="button" onclick="switchTab('essentials')" id="nav-essentials"
         class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-semibold">
         <span class="text-lg">🛂</span>
         <span class="text-[11px]">Essentials</span>
       </button>
-      <button onclick="switchTab('itinerary')" id="nav-itinerary"
+      <button type="button" onclick="switchTab('itinerary')" id="nav-itinerary"
         class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
         <span class="text-lg">🗺️</span>
         <span class="text-[11px]">Day-by-Day</span>
       </button>
-      <button onclick="switchTab('expenses')" id="nav-expenses"
+      <button type="button" onclick="switchTab('expenses')" id="nav-expenses"
         class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
         <span class="text-lg">💳</span>
         <span class="text-[11px]">Expenses</span>
@@ -296,14 +294,8 @@
 
     const PAYER_STORAGE_KEY = "sl_trip_payer_name";
     const COUPLES = [
-      {
-        couple: "Couple A (Arnab & Anandita)",
-        members: ["Arnab", "Anandita"]
-      },
-      {
-        couple: "Couple B (Purnendu & Fado)",
-        members: ["Purnendu", "Fado"]
-      }
+      { couple: "Couple A (Arnab & Anandita)", members: ["Arnab", "Anandita"] },
+      { couple: "Couple B (Purnendu & Fado)", members: ["Purnendu", "Fado"] }
     ];
 
     const SAMPLE_DATA = {
@@ -331,7 +323,7 @@
       expenses: []
     };
 
-    const STORAGE_KEY = "sl_trip_hub_v5";
+    const STORAGE_KEY = "sl_trip_hub_v6";
     let appState = {
       exchangeRate: CONFIG.DEFAULT_LKR_PER_INR,
       fxByDate: {},
@@ -343,6 +335,24 @@
     };
     let selectedDay = "Day 1";
     let activeUploadDay = "Day 1";
+
+    function switchTab(tabName) {
+      ["essentials", "itinerary", "expenses"].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle("hidden", t !== tabName);
+        const nav = document.getElementById(`nav-${t}`);
+        if (nav) {
+          if (t === tabName) {
+            nav.classList.remove("text-slate-400", "font-medium");
+            nav.classList.add("text-emerald-700", "font-semibold");
+          } else {
+            nav.classList.add("text-slate-400", "font-medium");
+            nav.classList.remove("text-emerald-700", "font-semibold");
+          }
+        }
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     window.addEventListener("DOMContentLoaded", () => {
       loadFromCache();
@@ -430,4 +440,594 @@
 
     function handleCredentialResponse(response) {
       try {
-        const payload = JSON.parse(at
+        const payload = JSON.parse(atob(response.credential.split(".")[1]));
+        const email = (payload.email || "").toLowerCase();
+        if (CONFIG.ALLOWED_EMAILS.length > 0 && !CONFIG.ALLOWED_EMAILS.map(e => e.toLowerCase()).includes(email)) {
+          const err = document.getElementById("authError");
+          err.textContent = `${email} is not on the approved family access list.`;
+          err.classList.remove("hidden");
+          return;
+        }
+        sessionStorage.setItem("sl_google_user", email);
+        appState.userEmail = email;
+        showUserBadge(email);
+        document.getElementById("authScreen").classList.add("hidden");
+      } catch (e) {
+        console.error("Auth parse error", e);
+      }
+    }
+
+    function continueLocalSession() {
+      document.getElementById("authScreen").classList.add("hidden");
+    }
+
+    function showUserBadge(email) {
+      const badge = document.getElementById("userBadge");
+      badge.textContent = email;
+      badge.classList.remove("hidden");
+    }
+
+    function setDefaultDayAndDate() {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const match = appState.itinerary.find(d => d.isoDate === todayIso);
+      selectedDay = match ? match.day : (appState.itinerary[0]?.day || "Day 1");
+
+      const expDateInput = document.getElementById("expDate");
+      expDateInput.value = match ? match.isoDate : CONFIG.TRIP_START_DATE;
+      updateAutoDayPreview();
+    }
+
+    function getDayForDate(isoDate) {
+      if (!isoDate) return "Day 1";
+      const found = appState.itinerary.find(d => d.isoDate === isoDate);
+      if (found) return found.day;
+      const start = new Date(CONFIG.TRIP_START_DATE + "T00:00:00");
+      const curr = new Date(isoDate + "T00:00:00");
+      const diffDays = Math.floor((curr - start) / (1000 * 60 * 60 * 24)) + 1;
+      if (diffDays >= 1 && diffDays <= 11) return `Day ${diffDays}`;
+      return "Day 1";
+    }
+
+    function updateAutoDayPreview() {
+      const isoDate = document.getElementById("expDate").value;
+      document.getElementById("expDayAuto").value = getDayForDate(isoDate);
+      fetchFxForDate(isoDate, true);
+    }
+
+    function loadFromCache() {
+      const cached = localStorage.getItem(STORAGE_KEY);
+      if (cached) {
+        try {
+          appState = { ...SAMPLE_DATA, ...JSON.parse(cached) };
+          updateSyncLabel(appState.lastSynced ? `Offline cache: ${appState.lastSynced}` : "Loaded from offline cache");
+          return;
+        } catch (e) {
+          console.warn("Cache parse error", e);
+        }
+      }
+      appState = { ...SAMPLE_DATA, lastSynced: "Sample Mode (Offline Ready)" };
+      saveToCache();
+      updateSyncLabel("Sample Mode • Syncing...");
+    }
+
+    function saveToCache() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function updateSyncLabel(text) {
+      document.getElementById("syncStatus").textContent = text;
+    }
+
+    async function syncData(manual) {
+      if (!CONFIG.APPS_SCRIPT_URL) return;
+      const btn = document.getElementById("syncBtn");
+      btn.textContent = "Syncing...";
+      try {
+        const unsynced = appState.expenses.filter(e => !e.synced);
+        for (const item of unsynced) {
+          const actionType = item._isEdit ? "editExpense" : "addExpense";
+          await fetch(CONFIG.APPS_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify({ action: actionType, expense: item, userEmail: appState.userEmail })
+          });
+          item.synced = true;
+          delete item._isEdit;
+        }
+
+        const res = await fetch(CONFIG.APPS_SCRIPT_URL);
+        const data = await res.json();
+        if (data.essentials && data.essentials.length) appState.essentials = data.essentials;
+        if (data.itinerary && data.itinerary.length) appState.itinerary = data.itinerary;
+        if (data.expenses) appState.expenses = data.expenses.map(e => ({ ...e, synced: true }));
+        if (data.exchangeRate) appState.exchangeRate = Number(data.exchangeRate) || CONFIG.DEFAULT_LKR_PER_INR;
+
+        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        appState.lastSynced = now;
+        saveToCache();
+        renderAll();
+        updateSyncLabel(`Synced at ${now} • Saved offline`);
+      } catch (err) {
+        updateSyncLabel("Offline mode • Showing cached data");
+      } finally {
+        btn.innerHTML = "<span>↻</span> Sync";
+      }
+    }
+
+    async function fetchFxForDate(isoDate, updateNote = false) {
+      if (!isoDate) return appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR;
+      if (appState.fxByDate && appState.fxByDate[isoDate]) {
+        const cachedRate = Number(appState.fxByDate[isoDate]);
+        if (updateNote) {
+          document.getElementById("fxPreviewNote").textContent = `FX rate for ${isoDate}: 1 INR = ${cachedRate.toFixed(2)} LKR`;
+        }
+        return cachedRate;
+      }
+
+      try {
+        const res = await fetch(`https://api.frankfurter.app/${isoDate}?from=INR&to=LKR`);
+        if (res.ok) {
+          const json = await res.json();
+          const rate = Number(json?.rates?.LKR);
+          if (rate > 0) {
+            appState.fxByDate[isoDate] = rate;
+            saveToCache();
+            if (updateNote) {
+              document.getElementById("fxPreviewNote").textContent = `FX rate for ${isoDate}: 1 INR = ${rate.toFixed(2)} LKR`;
+            }
+            return rate;
+          }
+        }
+      } catch (e) {}
+
+      const fallback = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR);
+      if (updateNote) {
+        document.getElementById("fxPreviewNote").textContent = `Using sheet/default FX rate: 1 INR ≈ ${fallback.toFixed(2)} LKR`;
+      }
+      return fallback;
+    }
+
+    function renderAll() {
+      renderEssentials();
+      renderLeftDayPanel();
+      renderItinerary();
+      renderExpenses();
+    }
+
+    function renderEssentials() {
+      const container = document.getElementById("essentialsList");
+      container.innerHTML = appState.essentials.map(item => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">${escapeHtml(item.category)}</span>
+              ${item.badge ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(item.badge)}</span>` : ""}
+            </div>
+            <h3 class="font-bold text-slate-900 text-sm mt-1">${escapeHtml(item.title)}</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.detail)}</p>
+          </div>
+          ${item.docUrl ? `
+            <a href="${escapeHtml(item.docUrl)}" target="_blank" rel="noopener"
+              class="w-full text-center py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition">
+              Open in Drive ↗
+            </a>
+          ` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderLeftDayPanel() {
+      const panel = document.getElementById("leftDayPanel");
+      panel.innerHTML = appState.itinerary.map(d => {
+        const active = selectedDay === d.day;
+        return `
+          <button type="button" onclick="selectDay('${escapeHtml(d.day)}')"
+            class="w-full text-left px-2.5 py-2 rounded-xl transition flex flex-col ${
+              active
+                ? "bg-emerald-800 text-white shadow-sm"
+                : "hover:bg-slate-100 text-slate-700"
+            }">
+            <span class="text-xs font-bold leading-tight">${escapeHtml(d.day)}</span>
+            <span class="text-[10px] ${active ? "text-emerald-200" : "text-slate-400"}">${escapeHtml(d.date)}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectDay(day) {
+      selectedDay = day;
+      renderLeftDayPanel();
+      renderItinerary();
+    }
+
+    function renderItinerary() {
+      const container = document.getElementById("itineraryList");
+      const item = appState.itinerary.find(d => d.day === selectedDay) || appState.itinerary[0];
+      if (!item) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const photoFolderHref = item.photosUrl || `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}`;
+
+      container.innerHTML = `
+        <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-lg">${escapeHtml(item.day)}</span>
+            <span class="text-xs font-medium text-slate-500">${escapeHtml(item.date)}</span>
+          </div>
+          <h3 class="font-bold text-base text-slate-900">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.highlights)}</p>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100 text-xs">
+            <div class="flex gap-2">
+              <span>🍽️</span>
+              <div><span class="font-semibold text-slate-700">Food Spots:</span> <span class="text-slate-600">${escapeHtml(item.food)}</span></div>
+            </div>
+            <div class="flex gap-2 items-start justify-between gap-2">
+              <div class="flex gap-2">
+                <span>🏨</span>
+                <div><span class="font-semibold text-slate-700">Hotel:</span> <span class="text-slate-600">${escapeHtml(item.hotel)}</span></div>
+              </div>
+              ${item.voucherUrl ? `
+                <a href="${escapeHtml(item.voucherUrl)}" target="_blank" rel="noopener"
+                  class="shrink-0 text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1 rounded-lg font-semibold">
+                  Voucher ↗
+                </a>
+              ` : ""}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <a href="${escapeHtml(item.mapsUrl || '#')}" target="_blank" rel="noopener"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+              <span>📍</span> Map
+            </a>
+            <a href="${escapeHtml(photoFolderHref)}" target="_blank" rel="noopener"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
+              <span>📸</span> View Photos ↗
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="triggerPhotoInput('${escapeHtml(item.day)}', 'camera')"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+              <span>📷</span> Capture Photo
+            </button>
+            <button type="button" onclick="triggerPhotoInput('${escapeHtml(item.day)}', 'gallery')"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-semibold transition">
+              <span>⬆️</span> Upload Photos
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function triggerPhotoInput(day, mode) {
+      activeUploadDay = day;
+      if (mode === "camera") {
+        document.getElementById("photoCaptureInput").click();
+      } else {
+        document.getElementById("photoGalleryInput").click();
+      }
+    }
+
+    async function handlePhotoSelected(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (!files.length) return;
+
+      if (!CONFIG.APPS_SCRIPT_URL) {
+        alert("Apps Script URL is missing.");
+        return;
+      }
+
+      const statusEl = document.getElementById("photoUploadStatus");
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = `Uploading ${files.length} photo(s) to Sri Lanka - ${activeUploadDay}...`;
+
+      let uploadedCount = 0;
+      for (const file of files) {
+        try {
+          const compressed = await compressImageToBase64(file, 1600, 0.82);
+          await fetch(CONFIG.APPS_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify({
+              action: "uploadPhoto",
+              day: activeUploadDay,
+              fileName: `${activeUploadDay.replace(/\s+/g, "_")}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`,
+              mimeType: "image/jpeg",
+              base64Data: compressed
+            })
+          });
+          uploadedCount++;
+        } catch (err) {
+          console.error("Photo upload error", err);
+        }
+      }
+
+      statusEl.textContent = `Sent ${uploadedCount} of ${files.length} photo(s) to Sri Lanka - ${activeUploadDay} in Drive. Tap "View Photos ↗" to check.`;
+    }
+
+    function compressImageToBase64(file, maxDim = 1600, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            resolve(dataUrl.split(",")[1] || "");
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function handlePaymentModeChange() {
+      const mode = document.getElementById("expMode").value;
+      const currencySelect = document.getElementById("expCurrency");
+      if (mode === "Cash") {
+        currencySelect.value = "LKR";
+        currencySelect.disabled = true;
+      } else {
+        currencySelect.disabled = false;
+        if (!currencySelect.value) currencySelect.value = "LKR";
+      }
+    }
+
+    function renderExpenses() {
+      const defaultRate = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR);
+      document.getElementById("rateBadge").textContent = `Base FX: 1 INR ≈ ${defaultRate.toFixed(2)} LKR`;
+
+      let totalInr = 0;
+      let totalLkr = 0;
+      let hasUnsynced = false;
+
+      appState.expenses.forEach(exp => {
+        const amt = Number(exp.amount) || 0;
+        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
+        if (exp.currency === "INR") {
+          totalInr += amt;
+          totalLkr += amt * rate;
+        } else {
+          totalLkr += amt;
+          totalInr += amt / rate;
+        }
+        if (!exp.synced) hasUnsynced = true;
+      });
+
+      document.getElementById("totalInr").textContent = `₹${Math.round(totalInr).toLocaleString("en-IN")}`;
+      document.getElementById("totalLkr").textContent = `LKR ${Math.round(totalLkr).toLocaleString("en-US")}`;
+      document.getElementById("expenseCount").textContent = `${appState.expenses.length} entries`;
+      document.getElementById("pendingSyncBadge").classList.toggle("hidden", !hasUnsynced);
+
+      renderSettlement(defaultRate);
+
+      const list = document.getElementById("expensesList");
+      if (appState.expenses.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No expenses logged yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = [...appState.expenses].reverse().map(exp => {
+        const amt = Number(exp.amount) || 0;
+        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
+        const inrEq = exp.currency === "INR" ? amt : amt / rate;
+        return `
+          <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(exp.day)}</span>
+                <span class="text-[10px] text-slate-400">${escapeHtml(exp.date || "")}</span>
+                <span class="text-[11px] font-semibold text-slate-700">• ${escapeHtml(exp.paidBy || "Arnab")}</span>
+                <span class="text-[11px] font-medium text-emerald-700">${escapeHtml(exp.category)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">${escapeHtml(exp.mode || "Online")}</span>
+                ${!exp.synced ? `<span class="text-[10px] text-amber-600 font-semibold">• Offline</span>` : ""}
+              </div>
+              <p class="text-sm font-semibold text-slate-800 truncate mt-1">${escapeHtml(exp.desc)}</p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-right">
+                <div class="text-sm font-bold text-slate-900">
+                  ${exp.currency === "INR" ? "₹" : "LKR "}${amt.toLocaleString()}
+                </div>
+                <div class="text-[11px] text-slate-400">≈ ₹${Math.round(inrEq).toLocaleString("en-IN")} (@${rate.toFixed(2)})</div>
+              </div>
+              <button type="button" onclick="openEditModal('${escapeHtml(String(exp.id))}')"
+                class="text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">
+                Edit
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openEditModal(id) {
+      const target = appState.expenses.find(e => String(e.id) === String(id));
+      if (!target) return;
+
+      document.getElementById("editExpId").value = target.id;
+      const payerSelect = document.getElementById("editExpPaidBy");
+      const payerVal = target.paidBy || "Arnab";
+      if ([...payerSelect.options].some(o => o.value === payerVal)) {
+        payerSelect.value = payerVal;
+      } else {
+        payerSelect.value = "Arnab";
+      }
+      document.getElementById("editExpCategory").value = target.category || "Other";
+      document.getElementById("editExpAmount").value = target.amount || 0;
+      document.getElementById("editExpCurrency").value = target.currency === "INR" ? "INR" : "LKR";
+      document.getElementById("editExpDesc").value = target.desc || "";
+
+      document.getElementById("editExpenseModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editExpenseModal").classList.add("hidden");
+    }
+
+    async function saveEditedExpense(e) {
+      e.preventDefault();
+      const idVal = document.getElementById("editExpId").value;
+      const idx = appState.expenses.findIndex(item => String(item.id) === String(idVal));
+      if (idx === -1) return;
+
+      const updated = {
+        ...appState.expenses[idx],
+        paidBy: document.getElementById("editExpPaidBy").value,
+        category: document.getElementById("editExpCategory").value,
+        amount: parseFloat(document.getElementById("editExpAmount").value) || 0,
+        currency: document.getElementById("editExpCurrency").value,
+        desc: document.getElementById("editExpDesc").value.trim(),
+        synced: false,
+        _isEdit: true
+      };
+
+      appState.expenses[idx] = updated;
+      saveToCache();
+      renderExpenses();
+      closeEditModal();
+
+      if (CONFIG.APPS_SCRIPT_URL && navigator.onLine) {
+        syncData(false);
+      }
+    }
+
+    function renderSettlement(defaultRate) {
+      const el = document.getElementById("settlementSummary");
+      if (!el) return;
+
+      if (!appState.expenses.length) {
+        el.innerHTML = `<p class="text-slate-400">Add expenses to calculate couple-wise settlement.</p>`;
+        return;
+      }
+
+      const coupleAName = COUPLES[0].couple;
+      const coupleBName = COUPLES[1].couple;
+
+      const paidByCouple = {
+        [coupleAName]: 0,
+        [coupleBName]: 0
+      };
+      let totalInr = 0;
+
+      appState.expenses.forEach(exp => {
+        const amt = Number(exp.amount) || 0;
+        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
+        const inrVal = exp.currency === "INR" ? amt : amt / rate;
+
+        const groupName = getCoupleForPayer(exp.paidBy);
+        const bucket = groupName === coupleAName ? coupleAName : coupleBName;
+
+        paidByCouple[bucket] = (paidByCouple[bucket] || 0) + inrVal;
+        totalInr += inrVal;
+      });
+
+      const fairSharePerCouple = totalInr / 2;
+
+      const summary = [coupleAName, coupleBName].map(couple => {
+        const paid = paidByCouple[couple] || 0;
+        const net = paid - fairSharePerCouple;
+        return { couple, paid, net };
+      });
+
+      const [first, second] = summary;
+      let transferText = "All settled! Both couples paid equally.";
+      if (first.net > 1) {
+        transferText = `${second.couple} pays ${first.couple} ≈ ₹${Math.round(first.net).toLocaleString("en-IN")}`;
+      } else if (second.net > 1) {
+        transferText = `${first.couple} pays ${second.couple} ≈ ₹${Math.round(second.net).toLocaleString("en-IN")}`;
+      }
+
+      el.innerHTML = `
+        <div class="text-[11px] text-slate-500">
+          Total Trip Spend: <span class="font-semibold text-slate-700">₹${Math.round(totalInr).toLocaleString("en-IN")}</span>
+          • Fair Share / Couple: <span class="font-semibold text-slate-700">₹${Math.round(fairSharePerCouple).toLocaleString("en-IN")}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${summary.map(s => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-semibold text-slate-800">${escapeHtml(s.couple)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Paid together: ₹${Math.round(s.paid).toLocaleString("en-IN")}</div>
+              <div class="text-xs font-bold mt-1 ${s.net >= 0 ? "text-emerald-700" : "text-rose-600"}">
+                ${s.net >= 0
+                  ? `Gets back ₹${Math.round(s.net).toLocaleString("en-IN")}`
+                  : `Owes ₹${Math.round(Math.abs(s.net)).toLocaleString("en-IN")}`}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="pt-2 border-t border-slate-100 font-semibold text-slate-800">
+          Final Transfer: <span class="text-emerald-800">${escapeHtml(transferText)}</span>
+        </div>
+      `;
+    }
+
+    async function addExpense(e) {
+      e.preventDefault();
+      const dateVal = document.getElementById("expDate").value;
+      const dayVal = getDayForDate(dateVal);
+      const modeVal = document.getElementById("expMode").value;
+      const currencyVal = modeVal === "Cash" ? "LKR" : document.getElementById("expCurrency").value;
+      const fxRate = await fetchFxForDate(dateVal, false);
+      const paidByVal = getActivePayer();
+
+      const newExp = {
+        id: Date.now(),
+        date: dateVal,
+        day: dayVal,
+        paidBy: paidByVal,
+        mode: modeVal,
+        category: document.getElementById("expCategory").value,
+        desc: document.getElementById("expDesc").value.trim(),
+        amount: parseFloat(document.getElementById("expAmount").value),
+        currency: currencyVal,
+        fxRate: fxRate,
+        synced: false
+      };
+
+      appState.expenses.push(newExp);
+      saveToCache();
+      renderExpenses();
+      document.getElementById("expenseForm").reset();
+      document.getElementById("expDate").value = dateVal;
+      initPayerCache();
+      handlePaymentModeChange();
+      updateAutoDayPreview();
+
+      if (CONFIG.APPS_SCRIPT_URL && navigator.onLine) {
+        syncData(false);
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
