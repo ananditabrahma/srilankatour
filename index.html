@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Sri Lanka Trip Hub</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇱🇰</text></svg>" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/tailwindcss@3.4.16/dist/tailwind.min.css" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     body {
@@ -127,17 +127,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] font-medium text-slate-500 mb-1">Paid By (Saved on This Phone)</label>
-            <div class="flex gap-1.5">
-              <select id="expPaidBySelect" onchange="onPayerChanged()"
-                class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
-                <option value="Arnab">Arnab</option>
-                <option value="Anandita">Anandita</option>
-                <option value="Purnendu">Purnendu</option>
-                <option value="Fado">Fado</option>
-              </select>
-              <input id="expPaidByCustom" type="text" placeholder="Custom name" oninput="onPayerCustomInput()"
-                class="w-32 text-sm rounded-xl border border-slate-300 px-2.5 py-2 bg-white" />
-            </div>
+            <select id="expPaidBySelect" onchange="onPayerChanged()"
+              class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+              <option value="Arnab">Arnab</option>
+              <option value="Anandita">Anandita</option>
+              <option value="Purnendu">Purnendu</option>
+              <option value="Fado">Fado</option>
+            </select>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -305,7 +301,8 @@
         { category: "Flights", title: "CMB Arrival ~11:30 PM (Dec 10) & Return ~10:00 AM (Dec 20)", detail: "Flight tickets PDF in restricted Drive vault", badge: "Drive", docUrl: "https://drive.google.com" },
         { category: "Visa / ETA", title: "Sri Lanka Tourist ETA", detail: "Approved ETA copies for family travelers", badge: "Drive", docUrl: "https://drive.google.com" },
         { category: "Passport", title: "Passports & ID Copies", detail: "Valid 6+ months • Keep offline copy in Drive app", badge: "Drive", docUrl: "https://drive.google.com" },
-        { category: "Hotels", title: "All Hotel Vouchers & Slips", detail: "Negombo, Kandy, Nuwara Eliya, Ella, Galle, Bentota", badge: "Drive", docUrl: "https://drive.google.com" }
+        { category: "Hotels", title: "All Hotel Vouchers & Slips", detail: "Negombo, Kandy, Nuwara Eliya, Ella, Galle, Bentota", badge: "Drive", docUrl: "https://drive.google.com" },
+        { category: "Transport", title: "Cab & Driver: Less Taxi (#44861)", detail: "Operator WhatsApp: +94 74036 6247 • Driver WhatsApp: Pending (1 day prior)", badge: "Confirmed", docUrl: "https://lesstaxi.com/secure/pay/multiday-tour/44861.1a99e2023d62ddff" }
       ],
       itinerary: [
         { day: "Day 1", date: "Dec 10", isoDate: "2026-12-10", title: "Arrival in Negombo", highlights: "Arrive CMB ~11:30 PM; immigration, arrival formalities & transfer to hotel", food: "Light late snack / hotel rest after ~11:30 PM arrival", hotel: "Airport Faith Hotel (Late arrival ~11:30 PM)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Airport+Faith+Hotel+Negombo", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
@@ -323,7 +320,7 @@
       expenses: []
     };
 
-    const STORAGE_KEY = "sl_trip_hub_v6";
+    const STORAGE_KEY = "sl_trip_hub_v8";
     let appState = {
       exchangeRate: CONFIG.DEFAULT_LKR_PER_INR,
       fxByDate: {},
@@ -335,6 +332,55 @@
     };
     let selectedDay = "Day 1";
     let activeUploadDay = "Day 1";
+
+    function normalizeDateStr(val) {
+      if (!val) return "";
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+      return str.slice(0, 10);
+    }
+
+    function extractWhatsAppContacts(item) {
+      const combined = `${item.title || ""} • ${item.detail || ""}`;
+      const contacts = [];
+      const seen = new Set();
+
+      const parts = combined.split(/[•|]/).map(p => p.trim()).filter(Boolean);
+      parts.forEach(part => {
+        const match = part.match(/(?:\+?\d[\d\s\-()]{6,}\d)/);
+        if (!match) return;
+        let digits = match[0].replace(/\D/g, "");
+        if (digits.length === 9 && digits.startsWith("7")) {
+          digits = "94" + digits;
+        } else if (digits.length === 10 && digits.startsWith("0")) {
+          digits = "94" + digits.slice(1);
+        } else if (digits.length === 10) {
+          digits = "91" + digits;
+        }
+        if (digits.length < 8 || seen.has(digits)) return;
+        seen.add(digits);
+
+        const lower = part.toLowerCase();
+        let label = "WhatsApp";
+        if (lower.includes("driver")) label = "Driver WhatsApp";
+        else if (lower.includes("operator") || lower.includes("less taxi") || lower.includes("cab")) label = "Operator WhatsApp";
+
+        contacts.push({
+          label,
+          displayPhone: match[0].trim(),
+          url: `https://wa.me/${digits}`
+        });
+      });
+
+      return contacts;
+    }
 
     function switchTab(tabName) {
       ["essentials", "itinerary", "expenses"].forEach(t => {
@@ -366,35 +412,19 @@
     function initPayerCache() {
       const saved = localStorage.getItem(PAYER_STORAGE_KEY) || "Arnab";
       const select = document.getElementById("expPaidBySelect");
-      const custom = document.getElementById("expPaidByCustom");
-      if (!select || !custom) return;
+      if (!select) return;
 
       const allMembers = COUPLES.flatMap(c => c.members);
-      if (allMembers.includes(saved)) {
-        select.value = saved;
-        custom.value = "";
-      } else {
-        custom.value = saved;
-      }
+      select.value = allMembers.includes(saved) ? saved : "Arnab";
     }
 
     function getActivePayer() {
-      const custom = (document.getElementById("expPaidByCustom")?.value || "").trim();
-      if (custom) return custom;
       return document.getElementById("expPaidBySelect")?.value || "Arnab";
     }
 
     function onPayerChanged() {
       const name = document.getElementById("expPaidBySelect").value;
-      document.getElementById("expPaidByCustom").value = "";
       localStorage.setItem(PAYER_STORAGE_KEY, name);
-    }
-
-    function onPayerCustomInput() {
-      const name = document.getElementById("expPaidByCustom").value.trim();
-      if (name) {
-        localStorage.setItem(PAYER_STORAGE_KEY, name);
-      }
     }
 
     function getCoupleForPayer(name) {
@@ -402,8 +432,7 @@
       const matchedCouple = COUPLES.find(c =>
         c.members.some(m => m.toLowerCase() === clean.toLowerCase())
       );
-      if (matchedCouple) return matchedCouple.couple;
-      return clean ? `${COUPLES[1].couple} (${clean})` : COUPLES[0].couple;
+      return matchedCouple ? matchedCouple.couple : COUPLES[0].couple;
     }
 
     function initGoogleAuthOrBypass() {
@@ -468,7 +497,7 @@
     }
 
     function setDefaultDayAndDate() {
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = normalizeDateStr(new Date());
       const match = appState.itinerary.find(d => d.isoDate === todayIso);
       selectedDay = match ? match.day : (appState.itinerary[0]?.day || "Day 1");
 
@@ -479,10 +508,11 @@
 
     function getDayForDate(isoDate) {
       if (!isoDate) return "Day 1";
-      const found = appState.itinerary.find(d => d.isoDate === isoDate);
+      const clean = normalizeDateStr(isoDate);
+      const found = appState.itinerary.find(d => d.isoDate === clean);
       if (found) return found.day;
       const start = new Date(CONFIG.TRIP_START_DATE + "T00:00:00");
-      const curr = new Date(isoDate + "T00:00:00");
+      const curr = new Date(clean + "T00:00:00");
       const diffDays = Math.floor((curr - start) / (1000 * 60 * 60 * 24)) + 1;
       if (diffDays >= 1 && diffDays <= 11) return `Day ${diffDays}`;
       return "Day 1";
@@ -539,7 +569,13 @@
         const data = await res.json();
         if (data.essentials && data.essentials.length) appState.essentials = data.essentials;
         if (data.itinerary && data.itinerary.length) appState.itinerary = data.itinerary;
-        if (data.expenses) appState.expenses = data.expenses.map(e => ({ ...e, synced: true }));
+        if (data.expenses) {
+          appState.expenses = data.expenses.map(e => ({
+            ...e,
+            date: normalizeDateStr(e.date),
+            synced: true
+          }));
+        }
         if (data.exchangeRate) appState.exchangeRate = Number(data.exchangeRate) || CONFIG.DEFAULT_LKR_PER_INR;
 
         const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -555,22 +591,23 @@
     }
 
     async function fetchFxForDate(isoDate, updateNote = false) {
-  const fallback = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR || 3.57);
+      const fallback = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR || 3.57);
+      const cleanDate = normalizeDateStr(isoDate);
 
-  if (isoDate && appState.fxByDate && Number(appState.fxByDate[isoDate]) > 0) {
-    const cachedRate = Number(appState.fxByDate[isoDate]);
-    if (updateNote) {
-      document.getElementById("fxPreviewNote").textContent = `FX rate for ${isoDate}: 1 INR = ${cachedRate.toFixed(2)} LKR`;
+      if (cleanDate && appState.fxByDate && Number(appState.fxByDate[cleanDate]) > 0) {
+        const cachedRate = Number(appState.fxByDate[cleanDate]);
+        if (updateNote) {
+          document.getElementById("fxPreviewNote").textContent = `FX rate for ${cleanDate}: 1 INR = ${cachedRate.toFixed(2)} LKR`;
+        }
+        return cachedRate;
+      }
+
+      if (updateNote) {
+        const labelDate = cleanDate || "trip";
+        document.getElementById("fxPreviewNote").textContent = `Using trip FX rate (${labelDate}): 1 INR ≈ ${fallback.toFixed(2)} LKR`;
+      }
+      return fallback;
     }
-    return cachedRate;
-  }
-
-  if (updateNote) {
-    const labelDate = isoDate || "trip";
-    document.getElementById("fxPreviewNote").textContent = `Using trip FX rate (${labelDate}): 1 INR ≈ ${fallback.toFixed(2)} LKR`;
-  }
-  return fallback;
-}
 
     function renderAll() {
       renderEssentials();
@@ -581,24 +618,40 @@
 
     function renderEssentials() {
       const container = document.getElementById("essentialsList");
-      container.innerHTML = appState.essentials.map(item => `
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between gap-3">
-          <div>
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">${escapeHtml(item.category)}</span>
-              ${item.badge ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(item.badge)}</span>` : ""}
+      container.innerHTML = appState.essentials.map(item => {
+        const waContacts = extractWhatsAppContacts(item);
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">${escapeHtml(item.category)}</span>
+                ${item.badge ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(item.badge)}</span>` : ""}
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm mt-1">${escapeHtml(item.title)}</h3>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.detail)}</p>
+              ${waContacts.length ? `
+                <div class="flex flex-wrap gap-1.5 mt-2.5">
+                  ${waContacts.map(c => `
+                    <a href="${escapeHtml(c.url)}" target="_blank" rel="noopener"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition">
+                      <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M20.52 3.48A11.82 11.82 0 0 0 12.04 0C5.46 0 .11 5.35.11 11.93c0 2.1.55 4.15 1.6 5.96L0 24l6.28-1.65a11.88 11.88 0 0 0 5.76 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.21-8.41zM12.05 21.8h-.01a9.88 9.88 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.85 9.85 0 0 1-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 6.99c0 5.45-4.44 9.89-9.89 9.89zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.5s1.07 2.9 1.22 3.1c.15.2 2.1 3.21 5.1 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/>
+                      </svg>
+                      <span>${escapeHtml(c.label)}</span>
+                    </a>
+                  `).join("")}
+                </div>
+              ` : ""}
             </div>
-            <h3 class="font-bold text-slate-900 text-sm mt-1">${escapeHtml(item.title)}</h3>
-            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.detail)}</p>
+            ${item.docUrl ? `
+              <a href="${escapeHtml(item.docUrl)}" target="_blank" rel="noopener"
+                class="w-full text-center py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition">
+                Open Booking / Drive ↗
+              </a>
+            ` : ""}
           </div>
-          ${item.docUrl ? `
-            <a href="${escapeHtml(item.docUrl)}" target="_blank" rel="noopener"
-              class="w-full text-center py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition">
-              Open in Drive ↗
-            </a>
-          ` : ""}
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function renderLeftDayPanel() {
@@ -789,7 +842,8 @@
 
       appState.expenses.forEach(exp => {
         const amt = Number(exp.amount) || 0;
-        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
+        const cleanDate = normalizeDateStr(exp.date);
+        const rate = Number(exp.fxRate || appState.fxByDate?.[cleanDate] || defaultRate);
         if (exp.currency === "INR") {
           totalInr += amt;
           totalLkr += amt * rate;
@@ -815,14 +869,15 @@
 
       list.innerHTML = [...appState.expenses].reverse().map(exp => {
         const amt = Number(exp.amount) || 0;
-        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
+        const cleanDate = normalizeDateStr(exp.date);
+        const rate = Number(exp.fxRate || appState.fxByDate?.[cleanDate] || defaultRate);
         const inrEq = exp.currency === "INR" ? amt : amt / rate;
         return `
           <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(exp.day)}</span>
-                <span class="text-[10px] text-slate-400">${escapeHtml(exp.date || "")}</span>
+                <span class="text-[10px] text-slate-400">${escapeHtml(cleanDate)}</span>
                 <span class="text-[11px] font-semibold text-slate-700">• ${escapeHtml(exp.paidBy || "Arnab")}</span>
                 <span class="text-[11px] font-medium text-emerald-700">${escapeHtml(exp.category)}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">${escapeHtml(exp.mode || "Online")}</span>
@@ -854,11 +909,7 @@
       document.getElementById("editExpId").value = target.id;
       const payerSelect = document.getElementById("editExpPaidBy");
       const payerVal = target.paidBy || "Arnab";
-      if ([...payerSelect.options].some(o => o.value === payerVal)) {
-        payerSelect.value = payerVal;
-      } else {
-        payerSelect.value = "Arnab";
-      }
+      payerSelect.value = [...payerSelect.options].some(o => o.value === payerVal) ? payerVal : "Arnab";
       document.getElementById("editExpCategory").value = target.category || "Other";
       document.getElementById("editExpAmount").value = target.amount || 0;
       document.getElementById("editExpCurrency").value = target.currency === "INR" ? "INR" : "LKR";
@@ -918,12 +969,11 @@
 
       appState.expenses.forEach(exp => {
         const amt = Number(exp.amount) || 0;
-        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
+        const cleanDate = normalizeDateStr(exp.date);
+        const rate = Number(exp.fxRate || appState.fxByDate?.[cleanDate] || defaultRate);
         const inrVal = exp.currency === "INR" ? amt : amt / rate;
 
-        const groupName = getCoupleForPayer(exp.paidBy);
-        const bucket = groupName === coupleAName ? coupleAName : coupleBName;
-
+        const bucket = getCoupleForPayer(exp.paidBy);
         paidByCouple[bucket] = (paidByCouple[bucket] || 0) + inrVal;
         totalInr += inrVal;
       });
@@ -970,7 +1020,7 @@
 
     async function addExpense(e) {
       e.preventDefault();
-      const dateVal = document.getElementById("expDate").value;
+      const dateVal = normalizeDateStr(document.getElementById("expDate").value);
       const dayVal = getDayForDate(dateVal);
       const modeVal = document.getElementById("expMode").value;
       const currencyVal = modeVal === "Cash" ? "LKR" : document.getElementById("expCurrency").value;
@@ -1008,10 +1058,10 @@
     function escapeHtml(str) {
       if (str === null || str === undefined) return "";
       return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
     }
   </script>
 </body>
