@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Sri Lanka Trip Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Identity Services for Google Sign-In -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     body {
@@ -59,35 +58,12 @@
   <main class="max-w-3xl mx-auto p-4 space-y-4">
 
     <!-- ==================== TAB 1: ESSENTIALS ==================== -->
-    <section id="tab-essentials" class="space-y-4">
-      <!-- Embedded PDF / Drive Viewer Panel -->
-      <div id="essentialsViewerCard" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3 hidden">
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">In-App Document Viewer</span>
-            <h3 id="essentialsViewerTitle" class="font-bold text-sm text-slate-900 truncate">Document</h3>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <a id="essentialsExternalLink" href="#" target="_blank" rel="noopener"
-              class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-semibold">
-              Open Drive ↗
-            </a>
-            <button onclick="closeDocViewer('essentials')"
-              class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">
-              ✕ Close
-            </button>
-          </div>
-        </div>
-        <iframe id="essentialsFrame" src="" class="w-full h-96 rounded-xl border border-slate-200 bg-slate-50" allow="autoplay"></iframe>
-      </div>
-
-      <!-- Essentials Cards Grid -->
+    <section id="tab-essentials" class="space-y-3">
       <div id="essentialsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </section>
 
     <!-- ==================== TAB 2: DAY-BY-DAY ITINERARY ==================== -->
     <section id="tab-itinerary" class="hidden">
-      <!-- Left Day Panel + Day Detail Card -->
       <div class="flex gap-3 items-start">
         <!-- Left Vertical Day Selector Panel -->
         <aside id="leftDayPanel"
@@ -97,38 +73,17 @@
         <!-- Right Day Detail Column -->
         <div class="flex-1 min-w-0 space-y-3">
           <div id="itineraryList" class="space-y-3"></div>
-
-          <!-- In-App PDF / Voucher / Photo Modal-Style Card -->
-          <div id="dayViewerCard" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3 hidden">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">In-App Viewer</span>
-                <h4 id="dayViewerTitle" class="font-bold text-sm text-slate-900 truncate">Voucher / Photos</h4>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <a id="dayViewerExternal" href="#" target="_blank" rel="noopener"
-                  class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-semibold">
-                  Open ↗
-                </a>
-                <button onclick="closeDocViewer('day')"
-                  class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">
-                  ✕ Close
-                </button>
-              </div>
-            </div>
-            <iframe id="dayFrame" src="" class="w-full h-96 rounded-xl border border-slate-200 bg-slate-50" allow="autoplay"></iframe>
-          </div>
+          <p id="photoUploadStatus" class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 hidden"></p>
         </div>
       </div>
 
-      <!-- Hidden File / Camera Input for Photo Capture & Upload -->
+      <!-- Hidden File / Camera Inputs for Photo Capture & Upload -->
       <input id="photoCaptureInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
       <input id="photoGalleryInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoSelected(event)" />
     </section>
 
     <!-- ==================== TAB 3: EXPENSES ==================== -->
     <section id="tab-expenses" class="space-y-4 hidden">
-      <!-- Summary Card -->
       <div class="bg-gradient-to-br from-emerald-900 to-teal-800 text-white rounded-2xl p-4 shadow-md">
         <div class="flex justify-between items-center text-xs text-emerald-200">
           <span>Total Trip Spend</span>
@@ -146,7 +101,6 @@
         </div>
       </div>
 
-      <!-- Add Expense Form -->
       <form id="expenseForm" onsubmit="addExpense(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <h3 class="font-bold text-sm text-slate-800">Log New Expense</h3>
 
@@ -213,7 +167,6 @@
         </button>
       </form>
 
-      <!-- Expense Ledger -->
       <div class="space-y-2">
         <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 px-1">Recent Expenses</h3>
         <div id="expensesList" class="space-y-2"></div>
@@ -244,185 +197,42 @@
   </nav>
 
   <script>
-    // =========================================================================
-    // CONFIGURATION
-    // =========================================================================
     const CONFIG = {
       APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyF0lj_2mjFEh2L3HKqf-t1rpwFQPGLrercfdQpibMcrIeCa5Ij8WQTD_E0tcvID65PAQ/exec",
+      PHOTO_ROOT_FOLDER_ID: "1EIAuYHNaARrQqVyMIosODNVDjBvpu9Na",
       TRIP_START_DATE: "2026-12-10",
       TRIP_END_DATE: "2026-12-20",
       DEFAULT_LKR_PER_INR: 3.57,
-      // Optional Google Sign-In Client ID (create in Google Cloud Console -> APIs & Services -> Credentials)
       GOOGLE_CLIENT_ID: "",
-      // Allowed Google emails (leave empty [] to allow any signed-in user; populate to restrict)
       ALLOWED_EMAILS: []
     };
 
-    // =========================================================================
-    // FALLBACK / SAMPLE DATA (Dec 10 - Dec 20, 2026)
-    // =========================================================================
     const SAMPLE_DATA = {
       exchangeRate: 3.57,
-      fxByDate: {
-        "2026-12-10": 3.57,
-        "2026-12-11": 3.57,
-        "2026-12-12": 3.57,
-        "2026-12-13": 3.57,
-        "2026-12-14": 3.57,
-        "2026-12-15": 3.57,
-        "2026-12-16": 3.57,
-        "2026-12-17": 3.57,
-        "2026-12-18": 3.57,
-        "2026-12-19": 3.57,
-        "2026-12-20": 3.57
-      },
+      fxByDate: {},
       essentials: [
-        { category: "Flights", title: "CMB Arrival ~11:30 PM (Dec 10) & Return ~10:00 AM (Dec 20)", detail: "Flight tickets PDF in restricted Drive folder", badge: "PDF", docUrl: "https://drive.google.com" },
-        { category: "Visa / ETA", title: "Sri Lanka Tourist ETA", detail: "Approved ETA copies for family travelers", badge: "PDF", docUrl: "https://drive.google.com" },
-        { category: "Passport", title: "Passports & ID Copies", detail: "Valid 6+ months • Keep offline copy in Drive app", badge: "PDF", docUrl: "https://drive.google.com" },
-        { category: "Hotels", title: "All Hotel Vouchers & Slips", detail: "Negombo, Kandy, Nuwara Eliya, Ella, Galle, Bentota", badge: "PDF", docUrl: "https://drive.google.com" }
+        { category: "Flights", title: "CMB Arrival ~11:30 PM (Dec 10) & Return ~10:00 AM (Dec 20)", detail: "Flight tickets PDF in restricted Drive vault", badge: "Drive", docUrl: "https://drive.google.com" },
+        { category: "Visa / ETA", title: "Sri Lanka Tourist ETA", detail: "Approved ETA copies for family travelers", badge: "Drive", docUrl: "https://drive.google.com" },
+        { category: "Passport", title: "Passports & ID Copies", detail: "Valid 6+ months • Keep offline copy in Drive app", badge: "Drive", docUrl: "https://drive.google.com" },
+        { category: "Hotels", title: "All Hotel Vouchers & Slips", detail: "Negombo, Kandy, Nuwara Eliya, Ella, Galle, Bentota", badge: "Drive", docUrl: "https://drive.google.com" }
       ],
       itinerary: [
-        {
-          day: "Day 1",
-          date: "Dec 10",
-          isoDate: "2026-12-10",
-          title: "Arrival in Negombo",
-          highlights: "Arrive CMB ~11:30 PM; immigration, arrival formalities & transfer to hotel",
-          food: "Light late snack / hotel rest after ~11:30 PM arrival",
-          hotel: "Airport Faith Hotel (Late arrival ~11:30 PM)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Airport+Faith+Hotel+Negombo",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 2",
-          date: "Dec 11",
-          isoDate: "2026-12-11",
-          title: "Peradeniya & Kandy",
-          highlights: "Morning Royal Botanical Gardens (Peradeniya); travel to Kandy; evening Temple of the Sacred Tooth Relic & Kandy Lake; optional Buddha statue & viewpoint",
-          food: "Hela Bojun Hala (Peradeniya), Balaji Dosai (Kandy), The Empire Cafe",
-          hotel: "Ceyloni Panorama Resort (Check-in after lunch)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Ceyloni+Panorama+Resort+Kandy",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 3",
-          date: "Dec 12",
-          isoDate: "2026-12-12",
-          title: "Kandy to Nuwara Eliya",
-          highlights: "Drive Kandy to Nuwara Eliya (arrive ~1:00 PM); hotel transfer; evening at Gregory Lake Park",
-          food: "Hela Bojun Hala Nuwara Eliya, Themparadu, Gaayathri Mess",
-          hotel: "Daffodils Hotel by Kynrock Hotels (Arrive ~1:00 PM)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Daffodils+Hotel+Nuwara+Eliya",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 4",
-          date: "Dec 13",
-          isoDate: "2026-12-13",
-          title: "Nuwara Eliya: Parks & Tea",
-          highlights: "Morning Victoria Park; afternoon Damro Labookellie Tea Centre & tea plantations",
-          food: "Themparadu (opposite Victoria Park), Damro Labookellie Tea Lounge",
-          hotel: "Daffodils Hotel by Kynrock Hotels (Continued stay)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Damro+Labookellie+Tea+Centre+Sri+Lanka",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 5",
-          date: "Dec 14",
-          isoDate: "2026-12-14",
-          title: "Travel to Ella & Nine Arch",
-          highlights: "Travel to Ella (arrive ~12:00 PM); explore town & visit Nine Arch Bridge",
-          food: "360 Ella or Cafe Chill (lunch), Matey Hut",
-          hotel: "Rock Side Inn-Ella (Arrive ~12:00 PM)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Nine+Arch+Bridge+Ella",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 6",
-          date: "Dec 15",
-          isoDate: "2026-12-15",
-          title: "Ella → Udawalawe Safari → Galle",
-          highlights: "Udawalawe elephant safari (~9:30 AM – 11:30 AM); lunch; evening drive to Galle",
-          food: "Lunch en route / near Udawalawe; Coconut Sambol, Galu Bojuna or Elita Restaurant (Galle)",
-          hotel: "Muhsin Villa (Evening arrival in Galle)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Muhsin+Villa+Galle",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 7",
-          date: "Dec 16",
-          isoDate: "2026-12-16",
-          title: "Galle Fort & Unawatuna",
-          highlights: "Morning Galle Fort (colonial architecture & lighthouse); evening Unawatuna Beach",
-          food: "Coconut Sambol, Galu Bojuna or Elita Restaurant",
-          hotel: "Muhsin Villa (Continued stay)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Galle+Fort+Sri+Lanka",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 8",
-          date: "Dec 17",
-          isoDate: "2026-12-17",
-          title: "Hikkaduwa → Bentota",
-          highlights: "Depart ~10:00 AM for Hikkaduwa beach/surf; lunch; continue to Bentota for evening Madhu River boat safari",
-          food: "Salty Swamis or Amaroo (Hikkaduwa lunch); The Catamaran or Malli's Seafood (Bentota)",
-          hotel: "Mango Tree Villa Bentota (Evening arrival)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Mango+Tree+Villa+Bentota",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 9",
-          date: "Dec 18",
-          isoDate: "2026-12-18",
-          title: "Bentota: Turtles & Beach",
-          highlights: "Kosgoda Sea Turtle Hatchery (~9:30 AM); snorkeling/water activities; afternoon/evening pool & beach lounge",
-          food: "The Catamaran Beach Restaurant or Malli's Seafood",
-          hotel: "Mango Tree Villa Bentota (Continued stay)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Kosgoda+Sea+Turtle+Hatchery",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 10",
-          date: "Dec 19",
-          isoDate: "2026-12-19",
-          title: "Colombo City → Negombo",
-          highlights: "Colombo sightseeing (Galle Face Green, Lotus Tower); lunch in Colombo; return to Negombo in evening",
-          food: "Upali's by Nawaloka & Galle Face Green stalls (Colombo); Club Ceylon or Salt Restaurant (Negombo)",
-          hotel: "Hive 68 - Hotel and Resorts (Evening arrival in Negombo)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Hive+68+Hotel+and+Resorts+Negombo",
-          photosUrl: "https://drive.google.com"
-        },
-        {
-          day: "Day 11",
-          date: "Dec 20",
-          isoDate: "2026-12-20",
-          title: "Departure to Hyderabad",
-          highlights: "Early checkout & transfer to CMB; fly Negombo to Hyderabad ~10:00 AM",
-          food: "Early hotel breakfast / airport snacks before ~10:00 AM flight",
-          hotel: "Checkout → Fly CMB to HYD (~10:00 AM)",
-          voucherUrl: "",
-          mapsUrl: "https://maps.google.com/?q=Bandaranaike+International+Airport",
-          photosUrl: "https://drive.google.com"
-        }
+        { day: "Day 1", date: "Dec 10", isoDate: "2026-12-10", title: "Arrival in Negombo", highlights: "Arrive CMB ~11:30 PM; immigration, arrival formalities & transfer to hotel", food: "Light late snack / hotel rest after ~11:30 PM arrival", hotel: "Airport Faith Hotel (Late arrival ~11:30 PM)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Airport+Faith+Hotel+Negombo", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 2", date: "Dec 11", isoDate: "2026-12-11", title: "Peradeniya & Kandy", highlights: "Morning Royal Botanical Gardens (Peradeniya); travel to Kandy; evening Temple of the Sacred Tooth Relic & Kandy Lake; optional Buddha statue & viewpoint", food: "Hela Bojun Hala (Peradeniya), Balaji Dosai (Kandy), The Empire Cafe", hotel: "Ceyloni Panorama Resort (Check-in after lunch)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Ceyloni+Panorama+Resort+Kandy", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 3", date: "Dec 12", isoDate: "2026-12-12", title: "Kandy to Nuwara Eliya", highlights: "Drive Kandy to Nuwara Eliya (arrive ~1:00 PM); hotel transfer; evening at Gregory Lake Park", food: "Hela Bojun Hala Nuwara Eliya, Themparadu, Gaayathri Mess", hotel: "Daffodils Hotel by Kynrock Hotels (Arrive ~1:00 PM)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Daffodils+Hotel+Nuwara+Eliya", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 4", date: "Dec 13", isoDate: "2026-12-13", title: "Nuwara Eliya: Parks & Tea", highlights: "Morning Victoria Park; afternoon Damro Labookellie Tea Centre & tea plantations", food: "Themparadu (opposite Victoria Park), Damro Labookellie Tea Lounge", hotel: "Daffodils Hotel by Kynrock Hotels (Continued stay)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Damro+Labookellie+Tea+Centre+Sri+Lanka", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 5", date: "Dec 14", isoDate: "2026-12-14", title: "Travel to Ella & Nine Arch", highlights: "Travel to Ella (arrive ~12:00 PM); explore town & visit Nine Arch Bridge", food: "360 Ella or Cafe Chill (lunch), Matey Hut", hotel: "Rock Side Inn-Ella (Arrive ~12:00 PM)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Nine+Arch+Bridge+Ella", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 6", date: "Dec 15", isoDate: "2026-12-15", title: "Ella → Udawalawe Safari → Galle", highlights: "Udawalawe elephant safari (~9:30 AM – 11:30 AM); lunch; evening drive to Galle", food: "Lunch en route / near Udawalawe; Coconut Sambol, Galu Bojuna or Elita Restaurant (Galle)", hotel: "Muhsin Villa (Evening arrival in Galle)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Muhsin+Villa+Galle", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 7", date: "Dec 16", isoDate: "2026-12-16", title: "Galle Fort & Unawatuna", highlights: "Morning Galle Fort (colonial architecture & lighthouse); evening Unawatuna Beach", food: "Coconut Sambol, Galu Bojuna or Elita Restaurant", hotel: "Muhsin Villa (Continued stay)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Galle+Fort+Sri+Lanka", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 8", date: "Dec 17", isoDate: "2026-12-17", title: "Hikkaduwa → Bentota", highlights: "Depart ~10:00 AM for Hikkaduwa beach/surf; lunch; continue to Bentota for evening Madhu River boat safari", food: "Salty Swamis or Amaroo (Hikkaduwa lunch); The Catamaran or Malli's Seafood (Bentota)", hotel: "Mango Tree Villa Bentota (Evening arrival)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Mango+Tree+Villa+Bentota", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 9", date: "Dec 18", isoDate: "2026-12-18", title: "Bentota: Turtles & Beach", highlights: "Kosgoda Sea Turtle Hatchery (~9:30 AM); snorkeling/water activities; afternoon/evening pool & beach lounge", food: "The Catamaran Beach Restaurant or Malli's Seafood", hotel: "Mango Tree Villa Bentota (Continued stay)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Kosgoda+Sea+Turtle+Hatchery", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 10", date: "Dec 19", isoDate: "2026-12-19", title: "Colombo City → Negombo", highlights: "Colombo sightseeing (Galle Face Green, Lotus Tower); lunch in Colombo; return to Negombo in evening", food: "Upali's by Nawaloka & Galle Face Green stalls (Colombo); Club Ceylon or Salt Restaurant (Negombo)", hotel: "Hive 68 - Hotel and Resorts (Evening arrival in Negombo)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Hive+68+Hotel+and+Resorts+Negombo", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` },
+        { day: "Day 11", date: "Dec 20", isoDate: "2026-12-20", title: "Departure to Hyderabad", highlights: "Early checkout & transfer to CMB; fly Negombo to Hyderabad ~10:00 AM", food: "Early hotel breakfast / airport snacks before ~10:00 AM flight", hotel: "Checkout → Fly CMB to HYD (~10:00 AM)", voucherUrl: "", mapsUrl: "https://maps.google.com/?q=Bandaranaike+International+Airport", photosUrl: `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}` }
       ],
       expenses: []
     };
 
-    // =========================================================================
-    // STATE & STORAGE
-    // =========================================================================
-    const STORAGE_KEY = "sl_trip_hub_v2";
+    const STORAGE_KEY = "sl_trip_hub_v3";
     let appState = {
       exchangeRate: CONFIG.DEFAULT_LKR_PER_INR,
       fxByDate: {},
@@ -435,9 +245,6 @@
     let selectedDay = "Day 1";
     let activeUploadDay = "Day 1";
 
-    // =========================================================================
-    // INITIALIZATION & GOOGLE SIGN-IN
-    // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       loadFromCache();
       setDefaultDayAndDate();
@@ -453,11 +260,7 @@
         showUserBadge(savedUser);
         return;
       }
-
-      if (!CONFIG.GOOGLE_CLIENT_ID) {
-        // Optional sign-in mode when Client ID isn't configured yet
-        return;
-      }
+      if (!CONFIG.GOOGLE_CLIENT_ID) return;
 
       document.getElementById("authScreen").classList.remove("hidden");
       if (localStorage.getItem(STORAGE_KEY)) {
@@ -512,7 +315,6 @@
     }
 
     function setDefaultDayAndDate() {
-      // If today falls within trip dates, select matching day; otherwise default to Day 1
       const todayIso = new Date().toISOString().slice(0, 10);
       const match = appState.itinerary.find(d => d.isoDate === todayIso);
       selectedDay = match ? match.day : (appState.itinerary[0]?.day || "Day 1");
@@ -535,14 +337,10 @@
 
     function updateAutoDayPreview() {
       const isoDate = document.getElementById("expDate").value;
-      const dayLabel = getDayForDate(isoDate);
-      document.getElementById("expDayAuto").value = dayLabel;
+      document.getElementById("expDayAuto").value = getDayForDate(isoDate);
       fetchFxForDate(isoDate, true);
     }
 
-    // =========================================================================
-    // CACHE & SYNC
-    // =========================================================================
     function loadFromCache() {
       const cached = localStorage.getItem(STORAGE_KEY);
       if (cached) {
@@ -576,6 +374,7 @@
         for (const item of unsynced) {
           await fetch(CONFIG.APPS_SCRIPT_URL, {
             method: "POST",
+            mode: "no-cors",
             body: JSON.stringify({ action: "addExpense", expense: item, userEmail: appState.userEmail })
           });
           item.synced = true;
@@ -600,12 +399,8 @@
       }
     }
 
-    // =========================================================================
-    // DYNAMIC EXCHANGE RATE FOR A SPECIFIC DATE (Frankfurter API + fallback)
-    // =========================================================================
     async function fetchFxForDate(isoDate, updateNote = false) {
       if (!isoDate) return appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR;
-
       if (appState.fxByDate && appState.fxByDate[isoDate]) {
         const cachedRate = Number(appState.fxByDate[isoDate]);
         if (updateNote) {
@@ -615,9 +410,7 @@
       }
 
       try {
-        // Frankfurter supports historical & latest dates (YYYY-MM-DD); falls back gracefully if LKR isn't listed
-        const url = `https://api.frankfurter.app/${isoDate}?from=INR&to=LKR`;
-        const res = await fetch(url);
+        const res = await fetch(`https://api.frankfurter.app/${isoDate}?from=INR&to=LKR`);
         if (res.ok) {
           const json = await res.json();
           const rate = Number(json?.rates?.LKR);
@@ -630,9 +423,7 @@
             return rate;
           }
         }
-      } catch (e) {
-        // Fallback to sheet/default rate when offline or unsupported
-      }
+      } catch (e) {}
 
       const fallback = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR);
       if (updateNote) {
@@ -641,9 +432,6 @@
       return fallback;
     }
 
-    // =========================================================================
-    // NAVIGATION TABS
-    // =========================================================================
     function switchTab(tabName) {
       ["essentials", "itinerary", "expenses"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
@@ -659,9 +447,6 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // =========================================================================
-    // RENDER FUNCTIONS
-    // =========================================================================
     function renderAll() {
       renderEssentials();
       renderLeftDayPanel();
@@ -671,7 +456,7 @@
 
     function renderEssentials() {
       const container = document.getElementById("essentialsList");
-      container.innerHTML = appState.essentials.map((item, idx) => `
+      container.innerHTML = appState.essentials.map(item => `
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between gap-3">
           <div>
             <div class="flex items-center justify-between">
@@ -682,10 +467,10 @@
             <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(item.detail)}</p>
           </div>
           ${item.docUrl ? `
-            <button onclick="openInAppViewer('essentials', ${idx})"
-              class="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition">
-              📄 Open in Viewer
-            </button>
+            <a href="${escapeHtml(item.docUrl)}" target="_blank" rel="noopener"
+              class="w-full text-center py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition">
+              Open in Drive ↗
+            </a>
           ` : ""}
         </div>
       `).join("");
@@ -723,6 +508,8 @@
         return;
       }
 
+      const photoFolderHref = item.photosUrl || `https://drive.google.com/drive/folders/${CONFIG.PHOTO_ROOT_FOLDER_ID}`;
+
       container.innerHTML = `
         <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
           <div class="flex items-center gap-2">
@@ -737,33 +524,31 @@
               <span>🍽️</span>
               <div><span class="font-semibold text-slate-700">Food Spots:</span> <span class="text-slate-600">${escapeHtml(item.food)}</span></div>
             </div>
-            <div class="flex gap-2 items-start justify-between">
+            <div class="flex gap-2 items-start justify-between gap-2">
               <div class="flex gap-2">
                 <span>🏨</span>
                 <div><span class="font-semibold text-slate-700">Hotel:</span> <span class="text-slate-600">${escapeHtml(item.hotel)}</span></div>
               </div>
               ${item.voucherUrl ? `
-                <button onclick="openDayVoucher('${escapeHtml(item.day)}')"
+                <a href="${escapeHtml(item.voucherUrl)}" target="_blank" rel="noopener"
                   class="shrink-0 text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2.5 py-1 rounded-lg font-semibold">
-                  Voucher PDF
-                </button>
+                  Voucher ↗
+                </a>
               ` : ""}
             </div>
           </div>
 
-          <!-- Map & Day Photo Actions -->
           <div class="grid grid-cols-2 gap-2 pt-2">
-            <a href="${item.mapsUrl || '#'}" target="_blank" rel="noopener"
+            <a href="${escapeHtml(item.mapsUrl || '#')}" target="_blank" rel="noopener"
               class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
               <span>📍</span> Map
             </a>
-            <button onclick="openDayPhotos('${escapeHtml(item.day)}')"
+            <a href="${escapeHtml(photoFolderHref)}" target="_blank" rel="noopener"
               class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
-              <span>📸</span> View Photos
-            </button>
+              <span>📸</span> View Photos ↗
+            </a>
           </div>
 
-          <!-- Capture & Upload Controls for Day Photos -->
           <div class="grid grid-cols-2 gap-2">
             <button onclick="triggerPhotoInput('${escapeHtml(item.day)}', 'camera')"
               class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
@@ -778,59 +563,6 @@
       `;
     }
 
-    // =========================================================================
-    // IN-APP PDF / DRIVE VIEWER HELPERS
-    // =========================================================================
-    function toDrivePreviewUrl(url) {
-      if (!url) return "";
-      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (match && match[1]) {
-        return `https://drive.google.com/file/d/${match[1]}/preview`;
-      }
-      return url;
-    }
-
-    function openInAppViewer(scope, index) {
-      const item = appState.essentials[index];
-      if (!item || !item.docUrl) return;
-      document.getElementById("essentialsViewerTitle").textContent = item.title;
-      document.getElementById("essentialsExternalLink").href = item.docUrl;
-      document.getElementById("essentialsFrame").src = toDrivePreviewUrl(item.docUrl);
-      document.getElementById("essentialsViewerCard").classList.remove("hidden");
-      document.getElementById("essentialsViewerCard").scrollIntoView({ behavior: "smooth" });
-    }
-
-    function openDayVoucher(day) {
-      const item = appState.itinerary.find(d => d.day === day);
-      if (!item || !item.voucherUrl) return;
-      document.getElementById("dayViewerTitle").textContent = `${item.day} Hotel Voucher — ${item.hotel}`;
-      document.getElementById("dayViewerExternal").href = item.voucherUrl;
-      document.getElementById("dayFrame").src = toDrivePreviewUrl(item.voucherUrl);
-      document.getElementById("dayViewerCard").classList.remove("hidden");
-    }
-
-    function openDayPhotos(day) {
-      const item = appState.itinerary.find(d => d.day === day);
-      if (!item || !item.photosUrl) return;
-      document.getElementById("dayViewerTitle").textContent = `${item.day} (${item.date}) Photos`;
-      document.getElementById("dayViewerExternal").href = item.photosUrl;
-      document.getElementById("dayFrame").src = item.photosUrl;
-      document.getElementById("dayViewerCard").classList.remove("hidden");
-    }
-
-    function closeDocViewer(which) {
-      if (which === "essentials") {
-        document.getElementById("essentialsViewerCard").classList.add("hidden");
-        document.getElementById("essentialsFrame").src = "";
-      } else {
-        document.getElementById("dayViewerCard").classList.add("hidden");
-        document.getElementById("dayFrame").src = "";
-      }
-    }
-
-    // =========================================================================
-    // PHOTO CAPTURE & UPLOAD TO DRIVE VIA APPS SCRIPT
-    // =========================================================================
     function triggerPhotoInput(day, mode) {
       activeUploadDay = day;
       if (mode === "camera") {
@@ -846,45 +578,70 @@
       if (!files.length) return;
 
       if (!CONFIG.APPS_SCRIPT_URL) {
-        alert("Connect your Apps Script URL first to upload photos into your day-wise Google Drive folders.");
+        alert("Apps Script URL is missing.");
         return;
       }
 
-      updateSyncLabel(`Uploading ${files.length} photo(s) for ${activeUploadDay}...`);
+      const statusEl = document.getElementById("photoUploadStatus");
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = `Uploading ${files.length} photo(s) to Sri Lanka - ${activeUploadDay}...`;
 
+      let uploadedCount = 0;
       for (const file of files) {
-        const base64 = await readFileAsBase64(file);
         try {
+          const compressed = await compressImageToBase64(file, 1600, 0.82);
           await fetch(CONFIG.APPS_SCRIPT_URL, {
             method: "POST",
+            mode: "no-cors",
             body: JSON.stringify({
               action: "uploadPhoto",
               day: activeUploadDay,
-              fileName: `${activeUploadDay.replace(/\s+/g, "_")}_${Date.now()}_${file.name}`,
-              mimeType: file.type || "image/jpeg",
-              base64Data: base64
+              fileName: `${activeUploadDay.replace(/\s+/g, "_")}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`,
+              mimeType: "image/jpeg",
+              base64Data: compressed
             })
           });
+          uploadedCount++;
         } catch (err) {
           console.error("Photo upload error", err);
         }
       }
 
-      updateSyncLabel(`Uploaded ${files.length} photo(s) to ${activeUploadDay} Drive folder`);
+      statusEl.textContent = `Sent ${uploadedCount} of ${files.length} photo(s) to Sri Lanka - ${activeUploadDay} in Drive. Tap "View Photos ↗" to check.`;
     }
 
-    function readFileAsBase64(file) {
+    function compressImageToBase64(file, maxDim = 1600, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            resolve(dataUrl.split(",")[1] || "");
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
     }
 
-    // =========================================================================
-    // EXPENSES: CASH (LKR ONLY) vs ONLINE (LKR DEFAULT, INR OPTION) + DATE FX
-    // =========================================================================
     function handlePaymentModeChange() {
       const mode = document.getElementById("expMode").value;
       const currencySelect = document.getElementById("expCurrency");
