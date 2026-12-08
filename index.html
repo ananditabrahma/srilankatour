@@ -126,24 +126,40 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-medium text-slate-500 mb-1">Category</label>
-            <select id="expCategory" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
-              <option value="Food">🍲 Food</option>
-              <option value="Transport">🚕 Transport</option>
-              <option value="Tickets">🎟️ Tickets</option>
-              <option value="Hotel">🏨 Hotel</option>
-              <option value="Shopping">🛍️ Shopping</option>
-              <option value="Other">🧾 Other</option>
-            </select>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">Paid By (Saved in Cache)</label>
+            <div class="flex gap-1.5">
+              <select id="expPaidBySelect" onchange="onPayerChanged()"
+                class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                <option value="Arnab">Arnab</option>
+                <option value="Anandita">Anandita</option>
+                <option value="Purnendu">Purnendu</option>
+                <option value="Fado">Fado</option>
+              </select>
+              <input id="expPaidByCustom" type="text" placeholder="Or type name" onchange="onPayerCustomInput()"
+                class="w-32 text-sm rounded-xl border border-slate-300 px-2.5 py-2 bg-white" />
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-500 mb-1">Currency</label>
-            <select id="expCurrency" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
-              <option value="LKR" selected>LKR</option>
-              <option value="INR">INR (₹)</option>
-            </select>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1">Category</label>
+              <select id="expCategory" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                <option value="Food">🍲 Food</option>
+                <option value="Transport">🚕 Transport</option>
+                <option value="Tickets">🎟️ Tickets</option>
+                <option value="Hotel">🏨 Hotel</option>
+                <option value="Shopping">🛍️ Shopping</option>
+                <option value="Other">🧾 Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1">Currency</label>
+              <select id="expCurrency" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                <option value="LKR" selected>LKR</option>
+                <option value="INR">INR (₹)</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -166,6 +182,14 @@
           + Add Expense
         </button>
       </form>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-slate-800">Final Settlement (Couple-Wise • 50/50)</h3>
+          <span class="text-[11px] text-slate-500">INR Equivalent</span>
+        </div>
+        <div id="settlementSummary" class="space-y-2 text-xs"></div>
+      </div>
 
       <div class="space-y-2">
         <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 px-1">Recent Expenses</h3>
@@ -207,6 +231,18 @@
       ALLOWED_EMAILS: []
     };
 
+    const PAYER_STORAGE_KEY = "sl_trip_payer_name";
+    const COUPLES = [
+      {
+        couple: "Couple A (Arnab & Anandita)",
+        members: ["Arnab", "Anandita"]
+      },
+      {
+        couple: "Couple B (Purnendu & Fado)",
+        members: ["Purnendu", "Fado"]
+      }
+    ];
+
     const SAMPLE_DATA = {
       exchangeRate: 3.57,
       fxByDate: {},
@@ -232,7 +268,7 @@
       expenses: []
     };
 
-    const STORAGE_KEY = "sl_trip_hub_v3";
+    const STORAGE_KEY = "sl_trip_hub_v4";
     let appState = {
       exchangeRate: CONFIG.DEFAULT_LKR_PER_INR,
       fxByDate: {},
@@ -247,11 +283,55 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       loadFromCache();
+      initPayerCache();
       setDefaultDayAndDate();
       renderAll();
       initGoogleAuthOrBypass();
       syncData(false);
     });
+
+    function initPayerCache() {
+      const saved = localStorage.getItem(PAYER_STORAGE_KEY) || "Arnab";
+      const select = document.getElementById("expPaidBySelect");
+      const custom = document.getElementById("expPaidByCustom");
+      if (!select || !custom) return;
+
+      const allMembers = COUPLES.flatMap(c => c.members);
+      if (allMembers.includes(saved)) {
+        select.value = saved;
+        custom.value = "";
+      } else {
+        custom.value = saved;
+      }
+    }
+
+    function getActivePayer() {
+      const custom = (document.getElementById("expPaidByCustom")?.value || "").trim();
+      if (custom) return custom;
+      return document.getElementById("expPaidBySelect")?.value || "Arnab";
+    }
+
+    function onPayerChanged() {
+      const name = document.getElementById("expPaidBySelect").value;
+      document.getElementById("expPaidByCustom").value = "";
+      localStorage.setItem(PAYER_STORAGE_KEY, name);
+    }
+
+    function onPayerCustomInput() {
+      const name = document.getElementById("expPaidByCustom").value.trim();
+      if (name) {
+        localStorage.setItem(PAYER_STORAGE_KEY, name);
+      }
+    }
+
+    function getCoupleForPayer(name) {
+      const clean = String(name || "").trim();
+      const matchedCouple = COUPLES.find(c =>
+        c.members.some(m => m.toLowerCase() === clean.toLowerCase())
+      );
+      if (matchedCouple) return matchedCouple.couple;
+      return clean ? `${COUPLES[1].couple} (${clean})` : COUPLES[0].couple;
+    }
 
     function initGoogleAuthOrBypass() {
       const savedUser = sessionStorage.getItem("sl_google_user");
@@ -680,6 +760,8 @@
       document.getElementById("expenseCount").textContent = `${appState.expenses.length} entries`;
       document.getElementById("pendingSyncBadge").classList.toggle("hidden", !hasUnsynced);
 
+      renderSettlement(defaultRate);
+
       const list = document.getElementById("expensesList");
       if (appState.expenses.length === 0) {
         list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No expenses logged yet.</p>`;
@@ -696,6 +778,7 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(exp.day)}</span>
                 <span class="text-[10px] text-slate-400">${escapeHtml(exp.date || "")}</span>
+                <span class="text-[11px] font-semibold text-slate-700">• ${escapeHtml(exp.paidBy || "Arnab")}</span>
                 <span class="text-[11px] font-medium text-emerald-700">${escapeHtml(exp.category)}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">${escapeHtml(exp.mode || "Online")}</span>
                 ${!exp.synced ? `<span class="text-[10px] text-amber-600 font-semibold">• Offline</span>` : ""}
@@ -713,6 +796,76 @@
       }).join("");
     }
 
+    function renderSettlement(defaultRate) {
+      const el = document.getElementById("settlementSummary");
+      if (!el) return;
+
+      if (!appState.expenses.length) {
+        el.innerHTML = `<p class="text-slate-400">Add expenses to calculate couple-wise settlement.</p>`;
+        return;
+      }
+
+      const coupleAName = COUPLES[0].couple;
+      const coupleBName = COUPLES[1].couple;
+
+      const paidByCouple = {
+        [coupleAName]: 0,
+        [coupleBName]: 0
+      };
+      let totalInr = 0;
+
+      appState.expenses.forEach(exp => {
+        const amt = Number(exp.amount) || 0;
+        const rate = Number(exp.fxRate || appState.fxByDate?.[exp.date] || defaultRate);
+        const inrVal = exp.currency === "INR" ? amt : amt / rate;
+
+        const groupName = getCoupleForPayer(exp.paidBy);
+        const bucket = groupName === coupleAName ? coupleAName : coupleBName;
+
+        paidByCouple[bucket] = (paidByCouple[bucket] || 0) + inrVal;
+        totalInr += inrVal;
+      });
+
+      const fairSharePerCouple = totalInr / 2;
+
+      const summary = [coupleAName, coupleBName].map(couple => {
+        const paid = paidByCouple[couple] || 0;
+        const net = paid - fairSharePerCouple;
+        return { couple, paid, net };
+      });
+
+      const [first, second] = summary;
+      let transferText = "All settled! Both couples paid equally.";
+      if (first.net > 1) {
+        transferText = `${second.couple} pays ${first.couple} ≈ ₹${Math.round(first.net).toLocaleString("en-IN")}`;
+      } else if (second.net > 1) {
+        transferText = `${first.couple} pays ${second.couple} ≈ ₹${Math.round(second.net).toLocaleString("en-IN")}`;
+      }
+
+      el.innerHTML = `
+        <div class="text-[11px] text-slate-500">
+          Total Trip Spend: <span class="font-semibold text-slate-700">₹${Math.round(totalInr).toLocaleString("en-IN")}</span>
+          • Fair Share / Couple: <span class="font-semibold text-slate-700">₹${Math.round(fairSharePerCouple).toLocaleString("en-IN")}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${summary.map(s => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-semibold text-slate-800">${escapeHtml(s.couple)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Paid together: ₹${Math.round(s.paid).toLocaleString("en-IN")}</div>
+              <div class="text-xs font-bold mt-1 ${s.net >= 0 ? "text-emerald-700" : "text-rose-600"}">
+                ${s.net >= 0
+                  ? `Gets back ₹${Math.round(s.net).toLocaleString("en-IN")}`
+                  : `Owes ₹${Math.round(Math.abs(s.net)).toLocaleString("en-IN")}`}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="pt-2 border-t border-slate-100 font-semibold text-slate-800">
+          Final Transfer: <span class="text-emerald-800">${escapeHtml(transferText)}</span>
+        </div>
+      `;
+    }
+
     async function addExpense(e) {
       e.preventDefault();
       const dateVal = document.getElementById("expDate").value;
@@ -720,11 +873,13 @@
       const modeVal = document.getElementById("expMode").value;
       const currencyVal = modeVal === "Cash" ? "LKR" : document.getElementById("expCurrency").value;
       const fxRate = await fetchFxForDate(dateVal, false);
+      const paidByVal = getActivePayer();
 
       const newExp = {
         id: Date.now(),
         date: dateVal,
         day: dayVal,
+        paidBy: paidByVal,
         mode: modeVal,
         category: document.getElementById("expCategory").value,
         desc: document.getElementById("expDesc").value.trim(),
@@ -739,6 +894,7 @@
       renderExpenses();
       document.getElementById("expenseForm").reset();
       document.getElementById("expDate").value = dateVal;
+      initPayerCache();
       handlePaymentModeChange();
       updateAutoDayPreview();
 
