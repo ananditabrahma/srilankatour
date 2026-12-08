@@ -555,37 +555,22 @@
     }
 
     async function fetchFxForDate(isoDate, updateNote = false) {
-      if (!isoDate) return appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR;
-      if (appState.fxByDate && appState.fxByDate[isoDate]) {
-        const cachedRate = Number(appState.fxByDate[isoDate]);
-        if (updateNote) {
-          document.getElementById("fxPreviewNote").textContent = `FX rate for ${isoDate}: 1 INR = ${cachedRate.toFixed(2)} LKR`;
-        }
-        return cachedRate;
-      }
+  const fallback = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR || 3.57);
 
-      try {
-        const res = await fetch(`https://api.frankfurter.app/${isoDate}?from=INR&to=LKR`);
-        if (res.ok) {
-          const json = await res.json();
-          const rate = Number(json?.rates?.LKR);
-          if (rate > 0) {
-            appState.fxByDate[isoDate] = rate;
-            saveToCache();
-            if (updateNote) {
-              document.getElementById("fxPreviewNote").textContent = `FX rate for ${isoDate}: 1 INR = ${rate.toFixed(2)} LKR`;
-            }
-            return rate;
-          }
-        }
-      } catch (e) {}
-
-      const fallback = Number(appState.exchangeRate || CONFIG.DEFAULT_LKR_PER_INR);
-      if (updateNote) {
-        document.getElementById("fxPreviewNote").textContent = `Using sheet/default FX rate: 1 INR ≈ ${fallback.toFixed(2)} LKR`;
-      }
-      return fallback;
+  if (isoDate && appState.fxByDate && Number(appState.fxByDate[isoDate]) > 0) {
+    const cachedRate = Number(appState.fxByDate[isoDate]);
+    if (updateNote) {
+      document.getElementById("fxPreviewNote").textContent = `FX rate for ${isoDate}: 1 INR = ${cachedRate.toFixed(2)} LKR`;
     }
+    return cachedRate;
+  }
+
+  if (updateNote) {
+    const labelDate = isoDate || "trip";
+    document.getElementById("fxPreviewNote").textContent = `Using trip FX rate (${labelDate}): 1 INR ≈ ${fallback.toFixed(2)} LKR`;
+  }
+  return fallback;
+}
 
     function renderAll() {
       renderEssentials();
